@@ -76,6 +76,19 @@ export async function createBackup(kind: '' | 'sebelum-hapus' | 'sebelum-restore
   return kind ? kind + '/' + name : name;
 }
 
+/** pg_dump ke folder sementara (untuk diunggah ke Google Drive). Pemanggil wajib menghapus file-nya. */
+export async function dumpToTemp(tag: string): Promise<{ path: string; name: string }> {
+  const name = `itinv-${stamp()}-${tag}.dump`;
+  const path = join(tmpdir(), randomBytes(4).toString('hex') + '-' + name);
+  try {
+    await run('pg_dump', ['--format=custom', '--no-owner', '--file=' + path, '--dbname=' + process.env.DATABASE_URL], { timeout: 300000 });
+  } catch (e) {
+    rmSync(path, { force: true });
+    throw new InventoryError('Backup gagal dibuat (' + (e instanceof Error ? e.message.split('\n')[0] : 'pg_dump') + ').');
+  }
+  return { path, name };
+}
+
 /** Daftar isi backup (pg_restore --list). Melempar InventoryError bila bukan backup ITinv. */
 async function backupToc(file: string): Promise<string> {
   let toc = '';

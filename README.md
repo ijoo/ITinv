@@ -59,7 +59,11 @@ Susunan di server: `/opt/itinv/releases/<waktu>` (3 rilis terakhir), `/opt/itinv
 Semua data (guru, siswa, barang, serah terima, perbaikan, pengaturan, PIN admin, login Google) ada di database
 PostgreSQL, jadi satu file backup `.dump` sudah cukup untuk memindahkan seluruh aplikasi.
 
-- **Otomatis**: tiap hari 23.00 ke `/var/backups/itinv` (30 hari), plus backup sebelum Hapus Massal dan sebelum restore.
+- **Otomatis**: tiap hari 23.00 (zona waktu sekolah) ke `/var/backups/itinv` (30 hari), plus backup sebelum
+  Hapus Massal dan sebelum restore.
+- **Google Drive** (opsional): salinan ke Drive sekolah **mingguan** atau **bulanan** (hari/tanggal bisa dipilih),
+  atau kapan saja dengan tombol *Backup ke Google Drive sekarang*. Jumlah backup yang disimpan di Drive bisa diatur;
+  yang lebih lama dihapus otomatis. Lihat "Backup ke Google Drive" di bawah.
 - **Panel admin** (login PIN) → **Pengaturan > Backup & Restore**: buat backup sekarang, unduh file `.dump`, dan
   pulihkan dari file yang diunggah atau dari backup di server. Restore berjalan dalam satu transaksi (gagal = data
   lama utuh), kondisi sebelumnya dibackup dulu, dan migrasi dijalankan otomatis bila backup berasal dari versi lama.
@@ -78,6 +82,19 @@ curl -fsSL https://raw.githubusercontent.com/ijoo/ITinv/main/install.sh | \
 ```
 
 Bila domain berubah dan login Google dipakai, perbarui Redirect URI di Google Cloud Console (`https://DOMAIN/auth/callback`).
+
+### Backup ke Google Drive
+
+Butuh situs HTTPS dan OAuth client Google yang sama dengan Login Google.
+
+1. Google Cloud Console (project Login Google) → **APIs & Services > Library** → aktifkan **Google Drive API**.
+2. **OAuth consent screen > Data access**: tambahkan scope `https://www.googleapis.com/auth/drive.file`
+   (aplikasi hanya bisa melihat file yang ia buat sendiri, bukan isi Drive lainnya).
+3. Panel admin (login PIN) → **Pengaturan > Backup & Restore** → **Hubungkan Google Drive** → pilih akun.
+4. Atur jadwal (mingguan/bulanan) dan jumlah yang disimpan. Backup masuk ke folder "Backup ITinv - <sekolah>".
+
+Jadwal dicek setiap malam oleh timer backup harian. Bila server mati pada hari terjadwal, backup dikejar pada malam
+berikutnya. Untuk memulihkan: unduh file dari Drive, lalu unggah di kotak Restore (atau `install.sh --restore`).
 
 ## Login Google
 

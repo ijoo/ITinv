@@ -3,6 +3,13 @@
 Setiap perubahan menaikkan versi di `package.json` (SemVer: perbaikan = patch, fitur = minor, perubahan
 yang perlu langkah manual = major) dan diberi tag git `vX.Y.Z`. Versi tampil di topbar admin dan `/api/health`.
 
+## 2.2.0 — 2026-12-16
+- **Backup ke Google Drive** di Pengaturan > Backup & Restore: hubungkan akun Google (izin `drive.file`), jadwal
+  mingguan (pilih hari) atau bulanan (pilih tanggal), tombol *Backup ke Google Drive sekarang*, jumlah backup yang
+  disimpan di Drive, status terakhir, dan daftar file di Drive. Backup lokal harian tetap berjalan.
+- Timer backup harian sekarang berjalan pukul 23.00 **zona waktu sekolah** (sebelumnya 23.00 UTC = 06.00 WIB),
+  lalu mengecek jadwal Google Drive.
+
 ## 2.1.1 — 2026-12-16
 - `itinv-update` menjalankan `deploy/post-update.sh` dari rilis yang baru dipasang, sehingga perubahan di host
   (mis. batas unggahan nginx 64 MB dari 2.1.0) langsung berlaku tanpa perlu update dua kali.

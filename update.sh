@@ -149,11 +149,13 @@ install_helpers() {
   install -m 0755 "$d/deploy/itinv-domain.sh" /usr/local/sbin/itinv-domain
   install -m 0755 "$d/deploy/itinv-reset-pin.sh" /usr/local/sbin/itinv-reset-pin
   install -m 0644 "$d/deploy/itinv-backup.service" /etc/systemd/system/itinv-backup.service
-  install -m 0644 "$d/deploy/itinv-backup.timer" /etc/systemd/system/itinv-backup.timer
+  local tz; tz=$(sed -n 's/^TZ=//p' "$ENV_FILE" | tail -1)
+  sed -e "s#@TZ@#${tz:-Asia/Jakarta}#g" "$d/deploy/itinv-backup.timer" > /etc/systemd/system/itinv-backup.timer
   sed -e "s#@APP_DIR@#$APP_DIR#g" -e "s#@APP_USER@#$APP_USER#g" -e "s#@ENV_FILE@#$ENV_FILE#g" \
     "$d/deploy/itinv.service" > /etc/systemd/system/itinv.service
   install -d /var/www/itinv && install -m 0644 "$d/deploy/maintenance.html" /var/www/itinv/maintenance.html
   systemctl daemon-reload
+  systemctl is-enabled --quiet itinv-backup.timer 2>/dev/null && systemctl restart itinv-backup.timer
   # Perubahan host milik versi ini (dijalankan dari rilisnya sendiri, jadi tidak tergantung versi itinv-update lama).
   if [ -f "$d/deploy/post-update.sh" ]; then bash "$d/deploy/post-update.sh" || warn "post-update.sh gagal (lanjut)"; fi
 }

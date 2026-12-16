@@ -16,7 +16,8 @@ import { peopleFilters } from './filters';
 import { tx } from './db';
 import { InventoryError, clean, int, isDate, str, today, validEmail } from './util';
 import { qs } from './page';
-import { backupPath, createBackup, restoreBackup, saveUpload } from './backup';
+import { backupPath, createBackup, formatBytes, restoreBackup, saveUpload } from './backup';
+import { driveBackup, driveDisconnect, driveSaveSchedule, driveState, scheduleText } from './drive';
 
 export interface ActionCtx {
   path: string; // mis. /admin/laptops
@@ -310,6 +311,22 @@ const handlers: Record<string, Handler> = {
     if (action === 'create') {
       const name = await createBackup();
       await setFlash('Backup dibuat: ' + name + '. Unduh dari daftar di bawah dan simpan di luar server.');
+      return '/admin/backup';
+    }
+    if (action === 'drive_now') {
+      const r = await driveBackup('manual');
+      await setFlash('Backup terunggah ke Google Drive: ' + r.name + ' (' + formatBytes(r.size) + ')' + (r.removed ? '; ' + r.removed + ' backup lama di Drive dihapus' : '') + '.');
+      return '/admin/backup';
+    }
+    if (action === 'drive_schedule') {
+      await driveSaveSchedule(str(c.form.schedule), int(c.form.weekday), int(c.form.monthday), int(c.form.keep));
+      const s = await driveState();
+      await setFlash('Jadwal backup Google Drive: ' + scheduleText(s) + '. Disimpan ' + s.keep + ' backup terakhir di Drive.');
+      return '/admin/backup';
+    }
+    if (action === 'drive_disconnect') {
+      await driveDisconnect();
+      await setFlash('Google Drive diputuskan. File backup yang sudah ada di Drive tidak dihapus.');
       return '/admin/backup';
     }
     if (action !== 'restore') return '/admin/backup';

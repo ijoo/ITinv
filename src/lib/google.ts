@@ -1,5 +1,7 @@
 // Login admin dengan akun Google (OpenID Connect, authorization code + PKCE). State, nonce, dan verifier
 // disimpan di cookie bertanda tangan (HMAC AUTH_SECRET), berlaku 10 menit.
+// Alur yang sama dipakai untuk menghubungkan Google Drive (purpose 'drive': izin drive.file + refresh token),
+// lewat redirect URI yang sama (/auth/callback), jadi tidak perlu menambah URI di Google Cloud Console.
 import { createHash, randomBytes } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { googleConfig, googleRedirectUri, safeEqual, secureCookies, sign, unsign } from './auth';
@@ -13,9 +15,12 @@ export class GoogleAuthError extends Error {}
 
 const b64 = (b: Buffer) => b.toString('base64url');
 
-export async function googleAuthUrl(): Promise<string> {
+export type OAuthPurpose = 'login' | 'drive';
+export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+
+export async function googleAuthUrl(purpose: OAuthPurpose = 'login'): Promise<string> {
   const cfg = await googleConfig();
-  const oauth = { state: b64(randomBytes(24)), nonce: b64(randomBytes(24)), verifier: b64(randomBytes(48)), time: Math.floor(Date.now() / 1000) };
+  const oauth = { state: b64(randomBytes(24)), nonce: b64(randomBytes(24)), verifier: b64(randomBytes(48)), time: Math.floor(Date.now() / 1000), purpose };
   (await cookies()).set(STATE_COOKIE, sign(Buffer.from(JSON.stringify(oauth)).toString('base64url')), {
     httpOnly: true, secure: secureCookies(), sameSite: 'lax', path: '/auth/', maxAge: STATE_SECONDS,
   });
@@ -23,22 +28,23 @@ export async function googleAuthUrl(): Promise<string> {
     client_id: cfg.client_id,
     redirect_uri: googleRedirectUri(),
     response_type: 'code',
-    scope: 'openid email profile',
+    scope: purpose === 'drive' ? 'openid email ' + DRIVE_SCOPE : 'openid email profile',
     state: oauth.state,
     nonce: oauth.nonce,
     code_challenge: b64(createHash('sha256').update(oauth.verifier).digest()),
     code_challenge_method: 'S256',
-    prompt: 'select_account',
+    prompt: purpose === 'drive' ? 'consent select_account' : 'select_account',
   });
-  if (cfg.domains.length === 1) params.set('hd', cfg.domains[0]); // hanya petunjuk; domain tetap dicek di server
-  return AUTH_URL + '?' + params.toString();
+  if (purpose === 'drive') params.set('access_type', 'offline'); // refresh token untuk backup terjadwal
+  else if (cfg.domains.length === 1) params.set('hd', cfg.domains[0]); // hanya petunjuk; domain tetap dicek di server
+  return (process.env.GOOGLE_AUTH_URL || AUTH_URL) + '?' + params.toString();
 }
 
 /**
  * Periksa isi id_token. Token diterima langsung dari Google lewat HTTPS dengan client secret, jadi tanda tangannya
  * tidak perlu diverifikasi ulang (OpenID Connect Core 3.1.3.7).
  */
-export function checkClaims(idToken: string, nonce: string, cfg: { client_id: string; domains: string[] }): { email: string; name: string } {
+export function checkClaims(idToken: string, nonce: string, cfg: { client_id: string; domains: string[] }, anyDomain = false): { email: string; name: string } {
   const parts = idToken.split('.');
   let claims: Record<string, unknown> | null = null;
   try {
@@ -55,25 +61,30 @@ export function checkClaims(idToken: string, nonce: string, cfg: { client_id: st
   const email = String(claims.email ?? '').toLowerCase();
   if (email === '' || claims.email_verified !== true) throw new GoogleAuthError('Email akun Google ini belum terverifikasi.');
   const domain = email.split('@')[1] ?? '';
-  if (!cfg.domains.includes(domain)) {
+  if (!anyDomain && !cfg.domains.includes(domain)) {
     throw new GoogleAuthError('Akun ' + email + ' tidak bisa dipakai. Masuk dengan email sekolah (@' + cfg.domains.join(', @') + ').');
   }
   const name = String(claims.name ?? '').trim();
   return { email, name: Array.from(name || email.split('@')[0]).slice(0, 80).join('') };
 }
 
-/** Proses kembalinya pengguna dari Google; mengembalikan email yang terverifikasi. */
-export async function googleCallback(query: URLSearchParams): Promise<{ email: string; name: string }> {
+export type GoogleResult = { purpose: OAuthPurpose; email: string; name: string; refreshToken: string; scope: string };
+
+/** Proses kembalinya pengguna dari Google; mengembalikan email yang terverifikasi (dan refresh token untuk Drive). */
+export async function googleCallback(query: URLSearchParams): Promise<GoogleResult> {
   const jar = await cookies();
   const raw = unsign(jar.get(STATE_COOKIE)?.value);
   jar.set(STATE_COOKIE, '', { path: '/auth/', maxAge: 0 });
   const err = query.get('error');
-  if (err) throw new GoogleAuthError(err === 'access_denied' ? 'Login Google dibatalkan.' : 'Login Google gagal. Coba lagi.');
-  let oauth: { state: string; nonce: string; verifier: string; time: number } | null = null;
+  let oauth: { state: string; nonce: string; verifier: string; time: number; purpose?: OAuthPurpose } | null = null;
   try {
     oauth = raw ? JSON.parse(Buffer.from(raw, 'base64url').toString('utf8')) : null;
   } catch {
     oauth = null;
+  }
+  if (err) {
+    const what = oauth?.purpose === 'drive' ? 'Menghubungkan Google Drive' : 'Login Google';
+    throw new GoogleAuthError(err === 'access_denied' ? what + ' dibatalkan.' : what + ' gagal. Coba lagi.');
   }
   const code = query.get('code');
   if (!oauth || Date.now() / 1000 - oauth.time > STATE_SECONDS || !safeEqual(oauth.state, query.get('state') ?? '') || !code) {
@@ -101,5 +112,7 @@ export async function googleCallback(query: URLSearchParams): Promise<{ email: s
     console.error('Google token error ' + status + ': ' + JSON.stringify(json).slice(0, 300));
     throw new GoogleAuthError('Google tidak bisa memverifikasi login. Coba lagi.');
   }
-  return checkClaims(json.id_token, oauth.nonce, cfg);
+  const purpose: OAuthPurpose = oauth.purpose === 'drive' ? 'drive' : 'login';
+  const user = checkClaims(json.id_token, oauth.nonce, cfg, purpose === 'drive');
+  return { ...user, purpose, refreshToken: typeof json.refresh_token === 'string' ? json.refresh_token : '', scope: String(json.scope ?? '') };
 }

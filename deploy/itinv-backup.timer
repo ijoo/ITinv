@@ -1,8 +1,9 @@
 [Unit]
-Description=Backup database ITinv setiap hari pukul 23.00
+Description=Backup database ITinv setiap hari pukul 23.00 (zona waktu sekolah)
 
 [Timer]
-OnCalendar=*-*-* 23:00:00
+# @TZ@ diganti zona waktu dari /etc/itinv/env (TZ) saat dipasang; jam server sendiri biasanya UTC.
+OnCalendar=*-*-* 23:00:00 @TZ@
 Persistent=true
 RandomizedDelaySec=120
 

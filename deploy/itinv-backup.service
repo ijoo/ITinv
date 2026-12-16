@@ -4,5 +4,5 @@ After=postgresql.service
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/sbin/itinv-backup
+ExecStart=/usr/local/sbin/itinv-backup --scheduled
 Nice=10
