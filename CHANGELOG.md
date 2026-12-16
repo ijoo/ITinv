@@ -3,6 +3,15 @@
 Setiap perubahan menaikkan versi di `package.json` (SemVer: perbaikan = patch, fitur = minor, perubahan
 yang perlu langkah manual = major) dan diberi tag git `vX.Y.Z`. Versi tampil di topbar admin dan `/api/health`.
 
+## 2.1.0 — 2026-12-16
+- Menu baru **Pengaturan > Backup & Restore** (login PIN): buat backup sekarang, unduh file `.dump`, pulihkan dari
+  file unggahan atau dari backup di server. Restore dalam satu transaksi (gagal = data lama utuh), kondisi sebelum
+  restore dibackup otomatis, dan migrasi dijalankan bila backup dari versi lama.
+- `install.sh --restore FILE.dump`: install ulang / pindah VPS sekaligus memulihkan data; setup awal dilewati.
+- `itinv-restore` menjalankan migrasi setelah memulihkan; backup `sebelum-restore` ikut retensi 30 hari.
+- Batas unggahan nginx dinaikkan ke 64 MB (diterapkan otomatis oleh `itinv-update` di server yang sudah terpasang).
+- Installer mengubah URL repo `git@github.com:` menjadi https agar bisa diambil user `itinv`.
+
 ## 2.0.2 — 2026-12-16
 - Versi aplikasi (topbar admin, `/api/health`) dibaca langsung dari `package.json`; sebelumnya masih tertulis 2.0.0.
 

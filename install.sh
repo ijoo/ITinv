@@ -19,6 +19,7 @@
 #   --no-firewall      jangan ubah firewall (ufw).
 #   --timezone ZONA    zona waktu aplikasi (bawaan: Asia/Jakarta).
 #   --port PORT        port internal aplikasi (bawaan: 3000).
+#   --restore FILE     pulihkan data dari file backup .dump (pindah / install ulang VPS); setup awal dilewati.
 #   --deps-only        hanya pasang paket sistem (untuk mesin development).
 #   -y, --yes          jangan bertanya; pakai nilai bawaan untuk yang tidak diisi.
 set -euo pipefail
@@ -43,6 +44,7 @@ TIMEZONE=Asia/Jakarta
 PORT=3000
 DEPS_ONLY=0
 ASSUME_YES=0
+RESTORE=""
 
 c_blue=$'\e[1;34m'; c_green=$'\e[1;32m'; c_yellow=$'\e[1;33m'; c_red=$'\e[1;31m'; c_off=$'\e[0m'
 step() { echo; echo "${c_blue}==>${c_off} $*"; }
@@ -61,6 +63,7 @@ while [ $# -gt 0 ]; do
     --no-firewall) FIREWALL=0; shift ;;
     --timezone) TIMEZONE=${2:-}; shift 2 ;;
     --port) PORT=${2:-}; shift 2 ;;
+    --restore) RESTORE=${2:-}; shift 2 ;;
     --deps-only) DEPS_ONLY=1; shift ;;
     -y|--yes) ASSUME_YES=1; shift ;;
     -h|--help) sed -n '2,25p' "$0" 2>/dev/null || true; exit 0 ;;
@@ -91,6 +94,12 @@ case "$(uname -m)" in x86_64|aarch64) ;; *) die "arsitektur $(uname -m) tidak di
 MEM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
 [ "$MEM_MB" -ge 900 ] || warn "RAM ${MEM_MB} MB. Build aplikasi butuh ±1 GB; swap 2 GB akan dibuat bila belum ada."
 
+if [ -n "$RESTORE" ]; then
+  [ -f "$RESTORE" ] || die "file backup tidak ada: $RESTORE"
+  RESTORE=$(cd "$(dirname "$RESTORE")" && pwd)/$(basename "$RESTORE")
+  head -c 5 "$RESTORE" | grep -q '^PGDMP' || die "$RESTORE bukan file backup ITinv (.dump)"
+fi
+
 # Folder kode: --source, folder tempat skrip ini berada (hasil clone), atau --repo. Install ulang tanpa
 # keduanya memakai sumber yang tercatat di /etc/itinv/deploy.
 SCRIPT_DIR=""
@@ -103,6 +112,8 @@ if [ "$DEPS_ONLY" = 0 ] && [ -z "$SOURCE" ] && [ -z "$REPO" ]; then
       REPO=$(git -C "$SCRIPT_DIR" config --get remote.origin.url 2>/dev/null || true)
       BRANCH=$(git -C "$SCRIPT_DIR" rev-parse --abbrev-ref HEAD 2>/dev/null || echo "$BRANCH")
     fi
+    # git@github.com:org/repo.git → https (user itinv tidak punya SSH key; repo publik bisa diambil lewat https).
+    REPO=$(echo "$REPO" | sed -E 's#^git@github\.com:#https://github.com/#')
     [ -n "$REPO" ] || SOURCE=$SCRIPT_DIR
   elif [ ! -f /etc/itinv/deploy ]; then
     die "sebutkan --repo URL (git) atau --source FOLDER"
@@ -286,6 +297,14 @@ if [ "$SSL" = 1 ] && [ -n "$DOMAIN" ]; then
     warn "sertifikat gagal dipasang (lihat /tmp/itinv-certbot.log). Situs tetap jalan lewat HTTP."
     warn "Setelah DNS benar, jalankan installer lagi atau: sudo certbot --nginx -d $DOMAIN --redirect"
   fi
+fi
+
+# ------------------------------------------------------------------ restore data
+if [ -n "$RESTORE" ]; then
+  step "Memulihkan data dari $RESTORE"
+  /usr/local/sbin/itinv-restore "$RESTORE" -y >/tmp/itinv-restore.log 2>&1 \
+    || { cat /tmp/itinv-restore.log >&2; die "restore gagal (log: /tmp/itinv-restore.log). Aplikasi terpasang dengan database kosong; ulangi: sudo itinv-restore $RESTORE"; }
+  ok "data dipulihkan (PIN admin, pengguna, barang, dan pengaturan sama seperti di server lama)"
 fi
 
 # ------------------------------------------------------------------ cek akhir

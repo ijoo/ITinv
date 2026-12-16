@@ -8,7 +8,7 @@ baru dengan satu perintah. Fiturnya sama dengan versi lama:
 - **Periferal**: Printer, Switch, Access Point, Monitor, PC (per ruangan).
 - **Perbaikan (FPP)**: laptop, Chromebook, periferal, lain-lain; cetak FPP A5; selesai diperbaiki / diganti baru.
 - **Pengaturan**: Jenjang, Form Serah Terima, Identitas, Impor/Ekspor CSV (pratinjau sebelum simpan),
-  Hapus Massal + batalkan impor, Admin Email (login Google), Login Google, Ganti PIN.
+  **Backup & Restore** database, Hapus Massal + batalkan impor, Admin Email (login Google), Login Google, Ganti PIN.
 - Login: **PIN admin** (akses penuh, kunci 15 menit setelah 5 kali salah) dan **Google** untuk admin email.
 
 ## Pasang di VPS baru
@@ -28,7 +28,7 @@ sudo bash install.sh --domain it.sekolah.sch.id --email it@sekolah.sch.id
 Installer memasang semua yang dibutuhkan: nginx, PostgreSQL, Node.js 24 LTS (NodeSource), Certbot, ufw
 (SSH + 80 + 443), membuat user sistem `itinv`, database dengan password acak, `/etc/itinv/env`, build aplikasi,
 service systemd `itinv`, sertifikat Let's Encrypt (perpanjangan otomatis), dan backup harian 23.00.
-Aman dijalankan ulang. Opsi lain: `--no-ssl`, `--no-firewall`, `--timezone`, `--port`, `--branch`, `--source`, `-y`
+Aman dijalankan ulang. Opsi lain: `--restore FILE.dump` (pulihkan data, lihat di bawah), `--no-ssl`, `--no-firewall`, `--timezone`, `--port`, `--branch`, `--source`, `-y`
 (lihat `bash install.sh --help`). Tanpa `--domain`, situs dibuka lewat `http://IP-VPS`.
 
 Di akhir instalasi tercetak alamat **`/setup`** dan **token setup**. Buka alamat itu, masukkan token, lalu isi:
@@ -44,7 +44,7 @@ Halaman setup tertutup setelah disimpan. Token bisa dilihat lagi: `sudo grep SET
 | `sudo itinv-update --ref v2.1.0` | Pasang tag / commit tertentu (juga untuk kembali ke versi lama) |
 | `sudo itinv-update --source /path/ITinv` | Perbarui dari folder lokal (tanpa git) |
 | `sudo itinv-backup` | Backup database sekarang (`/var/backups/itinv`, disimpan 30 hari) |
-| `sudo itinv-restore FILE.dump` | Pulihkan database dari backup (kondisi sekarang dibackup dulu) |
+| `sudo itinv-restore FILE.dump` | Pulihkan database dari backup (kondisi sekarang dibackup dulu; migrasi otomatis) |
 | `sudo itinv-domain DOMAIN [EMAIL]` | Pasang / ganti domain + SSL |
 | `sudo itinv-reset-pin` | Atur ulang PIN admin bila lupa |
 | `journalctl -u itinv -f` | Log aplikasi |
@@ -52,7 +52,32 @@ Halaman setup tertutup setelah disimpan. Token bisa dilihat lagi: `sudo grep SET
 
 Susunan di server: `/opt/itinv/releases/<waktu>` (3 rilis terakhir), `/opt/itinv/app` → rilis aktif,
 `/opt/itinv/repo` (clone git), `/etc/itinv/env` (rahasia, root:itinv 0640), `/var/backups/itinv`
-(backup harian + `sebelum-hapus/` yang dibuat otomatis sebelum Hapus Massal).
+(backup harian/manual + `sebelum-hapus/` dan `sebelum-restore/` yang dibuat otomatis).
+
+## Backup, restore, dan pindah / install ulang VPS
+
+Semua data (guru, siswa, barang, serah terima, perbaikan, pengaturan, PIN admin, login Google) ada di database
+PostgreSQL, jadi satu file backup `.dump` sudah cukup untuk memindahkan seluruh aplikasi.
+
+- **Otomatis**: tiap hari 23.00 ke `/var/backups/itinv` (30 hari), plus backup sebelum Hapus Massal dan sebelum restore.
+- **Panel admin** (login PIN) → **Pengaturan > Backup & Restore**: buat backup sekarang, unduh file `.dump`, dan
+  pulihkan dari file yang diunggah atau dari backup di server. Restore berjalan dalam satu transaksi (gagal = data
+  lama utuh), kondisi sebelumnya dibackup dulu, dan migrasi dijalankan otomatis bila backup berasal dari versi lama.
+- **Server**: `sudo itinv-backup`, `sudo itinv-restore FILE.dump`.
+
+Install ulang / pindah VPS tanpa kehilangan data:
+
+```bash
+# 1. Di server lama: Pengaturan > Backup & Restore > Buat backup sekarang > Unduh  (atau ambil /var/backups/itinv/*.dump)
+# 2. Salin ke VPS baru
+scp itinv-20261216-230000.dump root@IP-VPS-BARU:/root/
+# 3. Di VPS baru: install sekaligus pulihkan data (setup awal dilewati, login dengan PIN lama)
+curl -fsSL https://raw.githubusercontent.com/ijoo/ITinv/main/install.sh | \
+  sudo bash -s -- --repo https://github.com/ijoo/ITinv.git --domain it.sekolah.sch.id --email it@sekolah.sch.id \
+  --restore /root/itinv-20261216-230000.dump
+```
+
+Bila domain berubah dan login Google dipakai, perbarui Redirect URI di Google Cloud Console (`https://DOMAIN/auth/callback`).
 
 ## Login Google
 

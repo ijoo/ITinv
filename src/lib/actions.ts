@@ -1,12 +1,9 @@
 // Kiriman form panel admin (bagian POST setiap halaman PHP). Setiap handler mengembalikan alamat tujuan redirect.
 import { randomBytes } from 'node:crypto';
-import { execFile } from 'node:child_process';
-import { mkdirSync, readdirSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
-import { promisify } from 'node:util';
+import { rmSync } from 'node:fs';
 import { CATEGORIES, HANDOVER_DATE_MODES, HOLDERS, REPAIR_GROUPS, catHas } from './config';
 import { exec, one, value } from './db';
-import { actorOf, pinMatches, pinSet, pinValidFormat, setFlash, setReopen, googleConfig, type Session } from './auth';
+import { actorOf, createSession, pinMatches, pinSet, pinValidFormat, setFlash, setReopen, googleConfig, type Session } from './auth';
 import { settingSet } from './settings';
 import {
   assignmentDelete, inventoryReturn, itemDelete, itemGet, itemSave, levelDelete, levelSave, modelDelete, modelSave,
@@ -19,6 +16,7 @@ import { peopleFilters } from './filters';
 import { tx } from './db';
 import { InventoryError, clean, int, isDate, str, today, validEmail } from './util';
 import { qs } from './page';
+import { backupPath, createBackup, restoreBackup, saveUpload } from './backup';
 
 export interface ActionCtx {
   path: string; // mis. /admin/laptops
@@ -305,6 +303,42 @@ const handlers: Record<string, Handler> = {
   },
 
   '/admin/import': importAction,
+
+  '/admin/backup': async (c) => {
+    requirePin(c);
+    const action = str(c.form.action);
+    if (action === 'create') {
+      const name = await createBackup();
+      await setFlash('Backup dibuat: ' + name + '. Unduh dari daftar di bawah dan simpan di luar server.');
+      return '/admin/backup';
+    }
+    if (action !== 'restore') return '/admin/backup';
+    if (str(c.form.confirm).trim() !== 'PULIHKAN') {
+      await setFlash('Ketik PULIHKAN (huruf besar) untuk mengonfirmasi.', 'danger');
+      return '/admin/backup';
+    }
+    let file: string | null = null;
+    let tmp: string | null = null;
+    let label = '';
+    if (c.file && c.file.size > 0) {
+      tmp = file = await saveUpload(c.file);
+      label = c.file.name;
+    } else if (str(c.form.backup)) {
+      file = backupPath(str(c.form.backup));
+      label = str(c.form.backup);
+    }
+    if (!file) throw new InventoryError('Pilih file backup dari komputer atau dari daftar backup di server.');
+    let before: string;
+    try {
+      before = await restoreBackup(file);
+    } finally {
+      if (tmp) rmSync(tmp, { force: true });
+    }
+    // Tabel sesi ikut diganti isi backup: buat sesi baru untuk admin yang sedang memulihkan.
+    await createSession('pin');
+    await setFlash('Database dipulihkan dari ' + label + '. Kondisi sebelum restore disimpan sebagai ' + before + '.');
+    return '/admin/backup';
+  },
   '/admin/bulk-delete': bulkAction,
 };
 
@@ -361,22 +395,14 @@ async function importAction(c: ActionCtx): Promise<string> {
 
 // ---------------------------------------------------------------- hapus massal
 
-const run = promisify(execFile);
-
 /** Salinan database (pg_dump) sebelum hapus massal. 10 terakhir disimpan. Mengembalikan nama file. */
 async function backupBeforeDelete(): Promise<string> {
-  const dir = join(process.env.BACKUP_DIR || join(process.cwd(), 'storage/backups'), 'sebelum-hapus');
-  mkdirSync(dir, { recursive: true, mode: 0o700 });
-  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
-  const name = `sebelum-hapus-${stamp}-${randomBytes(2).toString('hex')}.dump`;
   try {
-    await run('pg_dump', ['--format=custom', '--no-owner', '--file=' + join(dir, name), '--dbname=' + process.env.DATABASE_URL], { timeout: 120000 });
+    return (await createBackup('sebelum-hapus')).replace(/^sebelum-hapus\//, '');
   } catch (e) {
-    throw new InventoryError('Salinan database sebelum hapus gagal dibuat, jadi tidak ada yang dihapus. (' + (e instanceof Error ? e.message.split('\n')[0] : 'pg_dump') + ')');
+    if (!(e instanceof InventoryError)) throw e;
+    throw new InventoryError('Salinan database sebelum hapus gagal dibuat, jadi tidak ada yang dihapus. ' + e.message);
   }
-  const old = readdirSync(dir).filter((f) => f.startsWith('sebelum-hapus-')).sort().reverse();
-  for (const f of old.slice(10)) rmSync(join(dir, f), { force: true });
-  return name;
 }
 
 async function bulkAction(c: ActionCtx): Promise<string> {

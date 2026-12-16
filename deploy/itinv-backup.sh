@@ -13,5 +13,7 @@ runuser -u postgres -- pg_dump --format=custom --no-owner --dbname=itinv > "$FIL
 mv "$FILE.part" "$FILE"
 chmod 0640 "$FILE"; chown root:itinv "$FILE"
 find "$BACKUP_DIR" -maxdepth 1 -name 'itinv-*.dump' -mtime +"$KEEP_DAYS" -delete
-find "$BACKUP_DIR/sebelum-hapus" -maxdepth 1 -name '*.dump' -mtime +"$KEEP_DAYS" -delete 2>/dev/null || true
+for sub in sebelum-hapus sebelum-restore; do
+  find "$BACKUP_DIR/$sub" -maxdepth 1 -name '*.dump' -mtime +"$KEEP_DAYS" -delete 2>/dev/null || true
+done
 echo "$FILE ($(du -h "$FILE" | cut -f1))"

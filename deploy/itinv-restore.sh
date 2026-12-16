@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # itinv-restore FILE.dump [-y] — kembalikan database ITinv dari backup (mengganti semua data sekarang).
+# FILE = .dump dari itinv-backup, backup harian, atau Pengaturan > Backup & Restore (juga dari VPS lain / versi lama).
 # Aman: backup dipulihkan dulu ke database sementara; database lama baru diganti bila pemulihan berhasil.
 # Kondisi sekarang juga dibackup dulu (itinv-backup).
 set -euo pipefail
@@ -45,4 +46,8 @@ ALTER DATABASE itinv RENAME TO itinv_old;
 ALTER DATABASE itinv_restore RENAME TO itinv;
 DROP DATABASE itinv_old;
 SQL
+# Backup dari versi lama: jalankan migrasi supaya skemanya sesuai versi aplikasi yang terpasang.
+if [ -f /opt/itinv/app/scripts/migrate.mjs ]; then
+  ( cd /opt/itinv/app && runuser -u itinv -- env HOME=/opt/itinv bash -c 'set -a; . /etc/itinv/env; set +a; node scripts/migrate.mjs' )
+fi
 echo "Database dipulihkan dari $FILE."

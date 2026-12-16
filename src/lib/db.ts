@@ -35,6 +35,13 @@ export function pool(): Sql {
   return g.__itinvSql;
 }
 
+/** Tutup semua koneksi (mis. setelah database dipulihkan dari backup); koneksi baru dibuat saat dipakai lagi. */
+export async function resetPool(): Promise<void> {
+  const old = g.__itinvSql;
+  g.__itinvSql = undefined;
+  if (old) await old.end({ timeout: 5 });
+}
+
 const current = new AsyncLocalStorage<Sql>();
 
 function conn(): Sql {

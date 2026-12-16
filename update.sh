@@ -153,6 +153,11 @@ install_helpers() {
   sed -e "s#@APP_DIR@#$APP_DIR#g" -e "s#@APP_USER@#$APP_USER#g" -e "s#@ENV_FILE@#$ENV_FILE#g" \
     "$d/deploy/itinv.service" > /etc/systemd/system/itinv.service
   install -d /var/www/itinv && install -m 0644 "$d/deploy/maintenance.html" /var/www/itinv/maintenance.html
+  # Batas unggahan nginx versi lama (5m) terlalu kecil untuk restore file backup.
+  local site=/etc/nginx/sites-available/itinv.conf
+  if [ -f "$site" ] && grep -q 'client_max_body_size 5m;' "$site"; then
+    sed -i 's/client_max_body_size 5m;/client_max_body_size 64m;/' "$site" && nginx -t 2>/dev/null && systemctl reload nginx
+  fi
   systemctl daemon-reload
 }
 install_helpers "$NEW"

@@ -172,6 +172,7 @@ export const ADMIN_MENU: MenuItem[] = [
     { label: 'Jenjang', url: '/admin/levels', icon: 'ri-node-tree' },
     { label: 'Form Serah Terima', url: '/admin/form-settings', icon: 'ri-file-text-line' },
     { label: 'Impor / Ekspor', url: '/admin/import', icon: 'ri-file-transfer-line' },
+    { label: 'Backup & Restore', url: '/admin/backup', icon: 'ri-database-2-line' },
     { label: 'Hapus Massal', url: '/admin/bulk-delete', icon: 'ri-delete-bin-2-line' },
     { label: 'Admin Email', url: '/admin/assistants', icon: 'ri-shield-user-line' },
     { label: 'Login Google', url: '/admin/google', icon: 'ri-google-line' },
@@ -180,4 +181,4 @@ export const ADMIN_MENU: MenuItem[] = [
 ];
 
 /** Halaman yang hanya bisa dibuka setelah masuk dengan PIN; disembunyikan dari menu login email. */
-export const PIN_ONLY_PAGES = ['/admin/assistants', '/admin/google', '/admin/pin', '/admin/bulk-delete', '/admin/identity'];
+export const PIN_ONLY_PAGES = ['/admin/assistants', '/admin/google', '/admin/pin', '/admin/bulk-delete', '/admin/identity', '/admin/backup'];
