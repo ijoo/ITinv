@@ -1,7 +1,10 @@
 // Kategori barang, jenis pemegang, status, dan menu. Sama dengan konstanta di IT/app/inventory.php,
 // dengan alamat halaman tanpa ".php".
 
-export const APP_VERSION = '2.0.0';
+import pkg from '../../package.json';
+
+/** Versi aplikasi: satu sumber, dari package.json (naikkan dengan npm version patch|minor|major). */
+export const APP_VERSION: string = pkg.version;
 
 export type Cat = 'laptop' | 'chromebook' | 'printer' | 'switch' | 'ap' | 'monitor' | 'pc';
 export type HolderType = 'teacher' | 'student';
