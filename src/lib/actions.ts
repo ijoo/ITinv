@@ -18,6 +18,7 @@ import { InventoryError, clean, int, isDate, str, today, validEmail } from './ut
 import { qs } from './page';
 import { backupPath, createBackup, formatBytes, restoreBackup, saveUpload } from './backup';
 import { driveBackup, driveDisconnect, driveSaveSchedule, driveState, scheduleText } from './drive';
+import { errorText, logEvent } from './log';
 
 export interface ActionCtx {
   path: string; // mis. /admin/laptops
@@ -309,7 +310,8 @@ const handlers: Record<string, Handler> = {
     requirePin(c);
     const action = str(c.form.action);
     if (action === 'create') {
-      const name = await createBackup();
+      const name = await createBackup().catch(async (e) => { await logEvent('error', 'backup', 'Backup manual gagal: ' + errorText(e)); throw e; });
+      await logEvent('info', 'backup', 'Backup manual dibuat: ' + name);
       await setFlash('Backup dibuat: ' + name + '. Unduh dari daftar di bawah dan simpan di luar server.');
       return '/admin/backup';
     }
@@ -321,11 +323,13 @@ const handlers: Record<string, Handler> = {
     if (action === 'drive_schedule') {
       await driveSaveSchedule(str(c.form.schedule), int(c.form.weekday), int(c.form.monthday), int(c.form.keep));
       const s = await driveState();
+      await logEvent('info', 'drive', 'Jadwal backup Google Drive diubah: ' + scheduleText(s) + ', simpan ' + s.keep);
       await setFlash('Jadwal backup Google Drive: ' + scheduleText(s) + '. Disimpan ' + s.keep + ' backup terakhir di Drive.');
       return '/admin/backup';
     }
     if (action === 'drive_disconnect') {
       await driveDisconnect();
+      await logEvent('info', 'drive', 'Google Drive diputuskan');
       await setFlash('Google Drive diputuskan. File backup yang sudah ada di Drive tidak dihapus.');
       return '/admin/backup';
     }
@@ -348,11 +352,15 @@ const handlers: Record<string, Handler> = {
     let before: string;
     try {
       before = await restoreBackup(file);
+    } catch (e) {
+      await logEvent('error', 'restore', 'Restore dari ' + label + ' gagal: ' + errorText(e));
+      throw e;
     } finally {
       if (tmp) rmSync(tmp, { force: true });
     }
     // Tabel sesi ikut diganti isi backup: buat sesi baru untuk admin yang sedang memulihkan.
     await createSession('pin');
+    await logEvent('warning', 'restore', 'Database dipulihkan dari ' + label + ' (semua data diganti isi backup)', 'Kondisi sebelum restore: ' + before);
     await setFlash('Database dipulihkan dari ' + label + '. Kondisi sebelum restore disimpan sebagai ' + before + '.');
     return '/admin/backup';
   },
@@ -399,6 +407,7 @@ async function importAction(c: ActionCtx): Promise<string> {
       }
       const result = await importRun(up.type, up.data, true, up.file_name);
       const n = result.counts;
+      await logEvent(n.error ? 'warning' : 'info', 'import', `Impor ${types[up.type].title} dari ${up.file_name}: ${n.new} baru, ${n.update} diperbarui, ${n.same} sama` + (n.error ? `, ${n.error} baris dilewati karena galat` : ''));
       await setFlash(types[up.type].title + ': ' + n.new + ' baru, ' + n.update + ' diperbarui, ' + n.same + ' sama' + (n.error ? ', ' + n.error + ' baris dilewati karena galat' : '') + '.'
         + (result.batch_id && n.new ? ' Bila salah, impor ini bisa dibatalkan di Pengaturan > Hapus Massal (login PIN).' : ''), n.error ? 'warning' : 'success');
       return '/admin/import' + qs({ type: up.type });
@@ -449,6 +458,7 @@ async function bulkAction(c: ActionCtx): Promise<string> {
       r = await bulkDelete([target], f, true, expect);
       what = types[target].title;
     }
+    await logEvent('warning', 'bulk', what + ': ' + r.deleted + ' data dihapus' + (r.skipped ? ', ' + r.skipped + ' dilewati' : ''), 'Salinan database sebelum hapus: ' + backup);
     await setFlash(what + ': ' + r.deleted + ' data dihapus' + (r.skipped ? ', ' + r.skipped + ' dilewati karena punya riwayat' : '') + '. Salinan database sebelum hapus: ' + backup + '.');
     return '/admin/bulk-delete';
   } catch (e) {

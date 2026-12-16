@@ -4,12 +4,15 @@ import { ASSIGN_CATS, CATEGORIES, HOLDERS, PERIPHERAL_CATS, REPAIR_GROUPS, type 
 import { inventoryStats, recentAssignments, repairsOpenCounts } from '@/lib/inventory';
 import { fmtDate, num } from '@/lib/util';
 import { AdminPage, LevelBadge, PersonBadge } from '@/components/ui';
+import { logProblems } from '@/lib/log';
 
 type Card = [label: string, n: number, icon: string, url: string];
 
 export default async function Dashboard() {
   const session = await requireStaff('/admin');
-  const [s, repairCounts, recent] = await Promise.all([inventoryStats(), repairsOpenCounts(), recentAssignments(10)]);
+  const [s, repairCounts, recent, problems] = await Promise.all([
+    inventoryStats(), repairsOpenCounts(), recentAssignments(10), session.kind === 'pin' ? logProblems(7) : Promise.resolve({ error: 0, warning: 0 }),
+  ]);
   const cards: [string, Card[]][] = [
     ['Sedang diperbaiki', (Object.keys(REPAIR_GROUPS) as RepairGroup[]).map((k) => [REPAIR_GROUPS[k][0], repairCounts[k], 'ri-tools-line', REPAIR_GROUPS[k][2]])],
   ];
@@ -32,6 +35,13 @@ export default async function Dashboard() {
 
   return (
     <AdminPage title="Dashboard" active="/admin" session={session}>
+      {problems.error ? (
+        <div className="alert alert-danger d-flex align-items-center gap-2" role="alert">
+          <i className="ri-error-warning-line fs-5" />
+          <div className="me-auto">Ada <strong>{problems.error} error</strong> dalam 7 hari terakhir (mis. backup / Google Drive gagal).</div>
+          <a className="btn btn-sm btn-light" href="/admin/logs?level=error&days=7">Lihat log</a>
+        </div>
+      ) : null}
       {(Object.keys(HOLDERS) as HolderType[]).map((type) => {
         const n = s.out_holding[type];
         if (!n) return null;

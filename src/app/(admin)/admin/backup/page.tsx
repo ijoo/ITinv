@@ -30,7 +30,7 @@ export default async function BackupPage() {
             <div className="card-body">
               <p className="mb-2">Backup berisi <strong>seluruh data</strong>: guru, siswa, barang, serah terima, perbaikan, dan semua pengaturan (termasuk PIN admin dan login Google).</p>
               <p className="small text-secondary mb-3">
-                Backup otomatis dibuat setiap hari pukul 23.00 di server ini dan disimpan 30 hari.
+                Backup otomatis dibuat setiap hari pukul 23.00 di server ini dan disimpan 30 hari (hasilnya tercatat di <a href="/admin/logs?source=backup">Log</a>).
                 {daily ? <> Terakhir: <strong>{fmt.format(daily.time)}</strong>.</> : <> Belum ada backup harian.</>}
                 {' '}Unduh dan simpan salinannya di luar server (Google Drive / laptop), supaya data aman bila VPS rusak atau diinstal ulang.
               </p>
@@ -114,6 +114,7 @@ export default async function BackupPage() {
                       Terakhir: {drive.lastAt ? <>{fmt.format(new Date(drive.lastAt))} — {drive.lastStatus === 'ok'
                         ? <span className="text-success"><i className="ri-checkbox-circle-line" /> berhasil ({drive.lastMessage})</span>
                         : <span className="text-danger"><i className="ri-error-warning-line" /> gagal: {drive.lastMessage}</span>}</> : 'belum pernah'}
+                      {' '}<a className="text-secondary" href="/admin/logs?source=drive">Log Drive</a>
                     </div>
                     <div className="d-flex flex-wrap gap-2">
                       <form method="post" action="/do/admin/backup">

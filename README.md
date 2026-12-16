@@ -8,7 +8,8 @@ baru dengan satu perintah. Fiturnya sama dengan versi lama:
 - **Periferal**: Printer, Switch, Access Point, Monitor, PC (per ruangan).
 - **Perbaikan (FPP)**: laptop, Chromebook, periferal, lain-lain; cetak FPP A5; selesai diperbaiki / diganti baru.
 - **Pengaturan**: Jenjang, Form Serah Terima, Identitas, Impor/Ekspor CSV (pratinjau sebelum simpan),
-  **Backup & Restore** database, Hapus Massal + batalkan impor, Admin Email (login Google), Login Google, Ganti PIN.
+  **Backup & Restore** database (lokal + Google Drive), Hapus Massal + batalkan impor, Admin Email (login Google),
+  Login Google, Ganti PIN, dan **Log** (error / peringatan / kejadian penting beserta penyebabnya).
 - Login: **PIN admin** (akses penuh, kunci 15 menit setelah 5 kali salah) dan **Google** untuk admin email.
 
 ## Pasang di VPS baru
@@ -47,7 +48,7 @@ Halaman setup tertutup setelah disimpan. Token bisa dilihat lagi: `sudo grep SET
 | `sudo itinv-restore FILE.dump` | Pulihkan database dari backup (kondisi sekarang dibackup dulu; migrasi otomatis) |
 | `sudo itinv-domain DOMAIN [EMAIL]` | Pasang / ganti domain + SSL |
 | `sudo itinv-reset-pin` | Atur ulang PIN admin bila lupa |
-| `journalctl -u itinv -f` | Log aplikasi |
+| `journalctl -u itinv -f` | Log proses aplikasi (lebih rinci; ringkasannya ada di Pengaturan > Log) |
 | `systemctl status itinv` | Status service |
 
 Susunan di server: `/opt/itinv/releases/<waktu>` (3 rilis terakhir), `/opt/itinv/app` → rilis aktif,

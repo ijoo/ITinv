@@ -9,6 +9,7 @@ import { dumpToTemp } from './backup';
 import { googleConfig } from './auth';
 import { identity, settings, settingSet } from './settings';
 import { InventoryError } from './util';
+import { logEvent } from './log';
 
 const TOKEN_URL = () => process.env.GOOGLE_TOKEN_URL || 'https://oauth2.googleapis.com/token';
 const REVOKE_URL = () => process.env.GOOGLE_REVOKE_URL || 'https://oauth2.googleapis.com/revoke';
@@ -222,12 +223,16 @@ export async function driveBackup(trigger: 'manual' | 'jadwal'): Promise<{ name:
     await settingSet('drive_last_ok_at', startedAt);
     await settingSet('drive_last_status', 'ok');
     await settingSet('drive_last_message', name);
+    await logEvent('info', 'drive', `Backup ${trigger === 'jadwal' ? 'terjadwal' : 'manual'} terunggah ke Google Drive: ${name} (${Math.round(size / 1024)} KB)` + (removed ? `; ${removed} backup lama dihapus` : ''),
+      '', trigger === 'jadwal' ? { actor: 'Sistem (jadwal)', ip: '' } : undefined);
     return { name, size, removed };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     await settingSet('drive_last_at', startedAt);
     await settingSet('drive_last_status', 'error');
     await settingSet('drive_last_message', msg.slice(0, 300));
+    await logEvent('error', 'drive', `Backup ${trigger === 'jadwal' ? 'terjadwal' : 'manual'} ke Google Drive gagal: ${msg}`,
+      e instanceof InventoryError ? '' : (e instanceof Error ? e.stack ?? '' : ''), trigger === 'jadwal' ? { actor: 'Sistem (jadwal)', ip: '' } : undefined);
     if (e instanceof InventoryError) throw e;
     throw new InventoryError('Backup ke Google Drive gagal: ' + msg);
   } finally {

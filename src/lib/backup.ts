@@ -7,7 +7,7 @@ import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { resetPool } from '@/lib/db';
+import { numbered, pool, resetPool } from '@/lib/db';
 import { InventoryError } from '@/lib/util';
 
 const run = promisify(execFile);
@@ -146,6 +146,9 @@ export async function restoreBackup(file: string): Promise<string> {
   const list = join(tmpdir(), `itinv-restore-${randomBytes(6).toString('hex')}.list`);
   writeFileSync(list, toc.split('\n').filter((l) => !/ EXTENSION | COMMENT - EXTENSION /.test(l)).join('\n'));
   const before = await createBackup('sebelum-restore');
+  // Log aplikasi adalah riwayat server ini, bukan bagian dari data: disalin dulu, dikembalikan setelah restore.
+  const logs = await pool().unsafe(`SELECT coalesce(json_agg(l ORDER BY id), '[]')::text AS j FROM app_logs l`)
+    .then((r) => String(r[0]?.j ?? '[]'), () => '[]');
   try {
     await pipeRestore(file, list);
   } catch (e) {
@@ -155,6 +158,13 @@ export async function restoreBackup(file: string): Promise<string> {
     await resetPool();
   }
   await migrate();
+  try {
+    await pool().unsafe('DELETE FROM app_logs');
+    await pool().unsafe(numbered(`INSERT INTO app_logs (at, level, source, message, detail, actor, ip)
+      SELECT at, level, source, message, detail, actor, ip FROM json_populate_recordset(NULL::app_logs, (?::text)::json) ORDER BY id`), [logs]);
+  } catch (e) {
+    console.error('[restore] log lama tidak bisa dikembalikan:', e);
+  }
   return before;
 }
 

@@ -3,6 +3,16 @@
 Setiap perubahan menaikkan versi di `package.json` (SemVer: perbaikan = patch, fitur = minor, perubahan
 yang perlu langkah manual = major) dan diberi tag git `vX.Y.Z`. Versi tampil di topbar admin dan `/api/health`.
 
+## 2.3.0 — 2026-12-16
+- Menu baru **Pengaturan > Log** (login PIN): error, peringatan, dan kejadian penting dengan filter level / sumber /
+  waktu / kata kunci, detail (termasuk stack trace error aplikasi), dan unduh CSV. Disimpan 180 hari.
+- Yang dicatat: error tak terduga di halaman/API (hook `onRequestError`), login PIN salah / diblokir, login Google
+  ditolak, backup harian / manual, Google Drive (terhubung, unggah, gagal), restore, impor, hapus massal, update,
+  dan disk hampir penuh (≥ 85%).
+- Dashboard menampilkan peringatan bila ada error dalam 7 hari terakhir (login PIN).
+- Log tetap ada setelah restore database (bukan bagian dari isi backup yang dipulihkan).
+- Migrasi `002_app_logs.sql` (tabel baru, tidak mengubah data yang ada).
+
 ## 2.2.1 — 2026-12-16
 - Timer backup harian (zona waktu sekolah, cek jadwal Google Drive) juga dipasang oleh `deploy/post-update.sh`,
   sehingga benar walau update dijalankan oleh `itinv-update` versi lama. Pada 2.2.0 timer bisa tidak terjadwal

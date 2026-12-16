@@ -32,7 +32,17 @@ c_blue=$'\e[1;34m'; c_green=$'\e[1;32m'; c_yellow=$'\e[1;33m'; c_red=$'\e[1;31m'
 step() { echo; echo "${c_blue}==>${c_off} $*"; }
 ok()   { echo "    ${c_green}✓${c_off} $*"; }
 warn() { echo "    ${c_yellow}!${c_off} $*" >&2; }
-die()  { echo "${c_red}Gagal:${c_off} $*" >&2; exit 1; }
+die()  { echo "${c_red}Gagal:${c_off} $*" >&2; applog error update "Update gagal: $*"; exit 1; }
+
+# Catat ke Pengaturan > Log aplikasi (diam saja bila aplikasi tidak bisa dihubungi).
+applog() { # applog LEVEL SOURCE PESAN [DETAIL]
+  [ -f /etc/itinv/env ] || return 0
+  local secret port key body
+  secret=$(sed -n 's/^AUTH_SECRET=//p' /etc/itinv/env | tail -1); port=$(sed -n 's/^PORT=//p' /etc/itinv/env | tail -1)
+  key=$(printf '%s' itinv-cron | openssl dgst -sha256 -hmac "$secret" -r | cut -d' ' -f1)
+  body=$(python3 -c 'import json,sys; print(json.dumps({"level":sys.argv[1],"source":sys.argv[2],"message":sys.argv[3],"detail":sys.argv[4]}))' "$1" "$2" "$3" "${4:-}" 2>/dev/null) || return 0
+  curl -sS -m 10 -o /dev/null -X POST -H "X-Cron-Key: $key" -H 'Content-Type: application/json' --data "$body" "http://127.0.0.1:${port:-3000}/api/cron/log" 2>/dev/null || true
+}
 
 [ "$(id -u)" -eq 0 ] || die "jalankan sebagai root: sudo itinv-update"
 [ -f "$ENV_FILE" ] || die "$ENV_FILE tidak ada. Pasang dulu dengan install.sh"
@@ -197,5 +207,7 @@ ls -1dt "$RELEASES"/*/ 2>/dev/null | tail -n +$((KEEP_RELEASES + 1)) | while rea
   [ "$(readlink -f "$old")" = "$(readlink -f "$APP_DIR")" ] || rm -rf "$old"
 done
 VERSION=$(node -p "require('$NEW/package.json').version" 2>/dev/null || echo '?')
+applog info update "Update ke v$VERSION berhasil" "$LABEL${BACKUP_FILE:+
+Backup sebelum update: $BACKUP_FILE}"
 echo
 echo "${c_green}ITinv v$VERSION terpasang${c_off} ($LABEL)."

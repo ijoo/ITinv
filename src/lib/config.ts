@@ -177,8 +177,9 @@ export const ADMIN_MENU: MenuItem[] = [
     { label: 'Admin Email', url: '/admin/assistants', icon: 'ri-shield-user-line' },
     { label: 'Login Google', url: '/admin/google', icon: 'ri-google-line' },
     { label: 'Ganti PIN', url: '/admin/pin', icon: 'ri-lock-password-line' },
+    { label: 'Log', url: '/admin/logs', icon: 'ri-file-list-3-line' },
   ] },
 ];
 
 /** Halaman yang hanya bisa dibuka setelah masuk dengan PIN; disembunyikan dari menu login email. */
-export const PIN_ONLY_PAGES = ['/admin/assistants', '/admin/google', '/admin/pin', '/admin/bulk-delete', '/admin/identity', '/admin/backup'];
+export const PIN_ONLY_PAGES = ['/admin/assistants', '/admin/google', '/admin/pin', '/admin/bulk-delete', '/admin/identity', '/admin/backup', '/admin/logs'];
