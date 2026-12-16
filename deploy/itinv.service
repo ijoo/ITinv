@@ -1,0 +1,27 @@
+# ITinv — dipasang oleh install.sh / itinv-update. Jangan diubah langsung; ubah deploy/itinv.service di repo.
+[Unit]
+Description=ITinv (Inventory IT)
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=@APP_USER@
+Group=@APP_USER@
+WorkingDirectory=@APP_DIR@
+EnvironmentFile=@ENV_FILE@
+ExecStart=/usr/bin/node @APP_DIR@/node_modules/next/dist/bin/next start -H ${HOSTNAME} -p ${PORT}
+Restart=always
+RestartSec=3
+TimeoutStopSec=20
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

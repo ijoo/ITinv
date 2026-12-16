@@ -1,0 +1,435 @@
+// Kiriman form panel admin (bagian POST setiap halaman PHP). Setiap handler mengembalikan alamat tujuan redirect.
+import { randomBytes } from 'node:crypto';
+import { execFile } from 'node:child_process';
+import { mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
+import { CATEGORIES, HANDOVER_DATE_MODES, HOLDERS, REPAIR_GROUPS, catHas } from './config';
+import { exec, one, value } from './db';
+import { actorOf, pinMatches, pinSet, pinValidFormat, setFlash, setReopen, googleConfig, type Session } from './auth';
+import { settingSet } from './settings';
+import {
+  assignmentDelete, inventoryReturn, itemDelete, itemGet, itemSave, levelDelete, levelSave, modelDelete, modelSave,
+  openAssignment, peopleBulk, peopleIds, personDelete, personSave, repairDelete, repairFinish, repairGet, type Filters, type Row,
+} from './inventory';
+import { IMPORT_MAX_BYTES, csvParse, importColumns, importRun, importTypes } from './csv';
+import { bulkDelete, bulkFilter, importBatchGet, importUndo } from './bulk';
+import { pageRoute } from './routes';
+import { peopleFilters } from './filters';
+import { tx } from './db';
+import { InventoryError, clean, int, isDate, str, today, validEmail } from './util';
+import { qs } from './page';
+
+export interface ActionCtx {
+  path: string; // mis. /admin/laptops
+  back: string; // path + query halaman (tujuan kembali)
+  query: URLSearchParams;
+  form: Row;
+  file: File | null;
+  session: Session;
+}
+
+type Handler = (c: ActionCtx) => Promise<string | void>;
+
+async function guard(c: ActionCtx, fn: () => Promise<string | void>): Promise<string> {
+  try {
+    return (await fn()) ?? c.back;
+  } catch (e) {
+    if (e instanceof InventoryError) {
+      await setFlash(e.message, 'danger');
+      return c.back;
+    }
+    throw e;
+  }
+}
+
+
+// ---------------------------------------------------------------- guru / siswa
+
+async function peopleAction(c: ActionCtx, ptype: 'teacher' | 'student'): Promise<string> {
+  const h = HOLDERS[ptype];
+  const cat = CATEGORIES[h.cat];
+  const who = h.label.toLowerCase();
+  const outLabel = h.status[h.out][0];
+  const id = int(c.form.id);
+  const action = str(c.form.action);
+  return guard(c, async () => {
+    if (action === 'bulk') {
+      const op = str(c.form.op);
+      const f = peopleFilters(ptype, c.query);
+      const ids = c.form.scope === 'filter' ? await peopleIds(ptype, f) : (c.form.ids ?? []);
+      const r = await peopleBulk(ptype, Array.isArray(ids) ? ids : [ids], op, !!c.form.return_devices, {
+        grade: c.form.grade ?? '', returned_at: c.form.returned_at ?? '', status_after: c.form.status_after ?? '', condition_in: c.form.condition_in ?? '',
+      });
+      let done = ({
+        out: r.done + ' ' + who + ' diset ' + outLabel + '.',
+        active: r.done + ' ' + who + ' diset Aktif.',
+        promote: r.done + ' ' + who + ' naik kelas' + (r.graduated ? ', ' + r.graduated + ' lulus (status ' + outLabel + ')' : '') + '.',
+        set_grade: r.done + ' ' + who + ' diubah kelasnya.',
+        return: r.done + ' ' + cat.label + ' dicatat kembali.',
+      } as Record<string, string>)[op] ?? r.done + ' ' + who + ' dihapus.';
+      if (r.returned) done += ' ' + r.returned + ' ' + cat.label + ' dicatat kembali hari ini.';
+      if (r.skipped) {
+        done += ' ' + r.skipped + ' dilewati' + (({
+          delete: ' (masih Aktif atau masih memegang ' + cat.label + ')',
+          promote: ' (tanpa kelas atau berstatus ' + outLabel + ')',
+          set_grade: ' (kelasnya sudah sama)',
+          return: ' (tidak memegang ' + cat.label + (r.reasons.length ? ', atau ' + r.reasons.join('; ') : '') + ')',
+        } as Record<string, string>)[op] ?? ' (statusnya sudah sama)') + '.';
+      }
+      await setFlash(done, r.skipped && ['delete', 'return'].includes(op) ? 'warning' : 'success');
+    } else if (action === 'delete') {
+      await personDelete(ptype, id);
+      await setFlash(h.label + ' dihapus. Riwayat peminjamannya tetap tersimpan dengan namanya.');
+    } else {
+      const message = await tx(async () => {
+        const savedId = await personSave(ptype, id, c.form);
+        let msg = id ? 'Data ' + who + ' disimpan.' : h.label + ' ditambahkan.';
+        const open = await openAssignment(h.col, savedId, h.cat);
+        if (open && c.form.status === h.out && c.form.return_open) {
+          await inventoryReturn(open.id, { returned_at: today(), status_after: 'available', condition_in: 'Dikembalikan karena ' + outLabel.toLowerCase() });
+          msg += ' ' + cat.label + ' ' + open.label + ' dicatat kembali hari ini.';
+        }
+        return msg;
+      });
+      await setFlash(message);
+    }
+  });
+}
+
+// ---------------------------------------------------------------- barang
+
+const ITEM_FORM_KEYS = ['id', 'label', 'serial', 'brand', 'model', 'processor', 'ram_gb', 'storage_gb', 'year', 'room', 'model_id', 'status', 'note'];
+
+function pick(src: Row, keys: string[]): Row {
+  return Object.fromEntries(keys.filter((k) => k in src).map((k) => [k, src[k]]));
+}
+
+async function itemAction(c: ActionCtx, cat: keyof typeof CATEGORIES): Promise<string> {
+  const what = CATEGORIES[cat].label;
+  const id = int(c.form.id);
+  if (c.form.action === 'delete') {
+    return guard(c, async () => {
+      await itemDelete(cat, id);
+      await setFlash(what + ' dihapus.');
+    });
+  }
+  try {
+    const saved = await itemSave(cat, id, c.form);
+    const label = (await itemGet(saved))!.label;
+    await setFlash(what + ' ' + label + (id ? ' disimpan.' : ' ditambahkan.'));
+    if (!id && c.form.again) {
+      // "Simpan & tambah lagi": spesifikasi dan ruangan dipertahankan, label dan SN dikosongkan.
+      await setReopen({ modal: '#item-modal', data: pick(c.form, ITEM_FORM_KEYS.filter((k) => !['id', 'label', 'serial'].includes(k))), error: null });
+    }
+  } catch (e) {
+    if (!(e instanceof InventoryError)) throw e;
+    await setReopen({ modal: '#item-modal', data: pick(c.form, ITEM_FORM_KEYS), error: e.message });
+  }
+  return c.back;
+}
+
+async function modelAction(c: ActionCtx, cat: keyof typeof CATEGORIES): Promise<string> {
+  const what = CATEGORIES[cat].label;
+  const id = int(c.form.id);
+  return guard(c, async () => {
+    if (c.form.action === 'delete') {
+      await modelDelete(cat, id);
+      await setFlash('Master dihapus. Data ' + what + ' yang memakainya tidak berubah.');
+    } else {
+      await modelSave(cat, id, c.form);
+      await setFlash(id ? 'Master disimpan. Data ' + what + ' yang sudah ada tidak ikut berubah.' : 'Master ditambahkan.');
+    }
+  });
+}
+
+async function assignmentAction(c: ActionCtx, cat: keyof typeof CATEGORIES): Promise<string> {
+  const what = CATEGORIES[cat].label;
+  const id = int(c.form.id);
+  return guard(c, async () => {
+    if (c.form.action === 'delete') {
+      await assignmentDelete(id);
+      await setFlash('Catatan peminjaman dihapus.');
+    } else {
+      const a = await inventoryReturn(id, c.form);
+      await setFlash(what + ' ' + a.label + ' dikembalikan oleh ' + a.holder_name + '.');
+    }
+  });
+}
+
+const FINISH_KEYS = ['label', 'serial', 'brand', 'model', 'processor', 'ram_gb', 'storage_gb', 'year', 'room'];
+
+async function repairAction(c: ActionCtx, group: keyof typeof REPAIR_GROUPS): Promise<string> {
+  const cats = REPAIR_GROUPS[group][1];
+  const r = await repairGet(int(c.form.id));
+  if (!r || !cats.includes(r.category)) {
+    await setFlash('Permintaan perbaikan tidak ditemukan.', 'danger');
+    return c.back;
+  }
+  try {
+    if (c.form.action === 'delete') {
+      await repairDelete(r.id);
+      await setFlash('FPP ' + r.fpp_no + ' dihapus.' + (r.finished_at === null ? ' Status ' + r.item_label + ' dikembalikan.' : ''));
+    } else {
+      const done = await repairFinish(r.id, c.form);
+      await setFlash(done.message);
+    }
+  } catch (e) {
+    if (!(e instanceof InventoryError)) throw e;
+    await setFlash(e.message, 'danger');
+    // Buka lagi popup Selesai dengan isian yang sudah diketik.
+    await setReopen({ finish: { id: r.id, outcome: str(c.form.outcome), item: pick(c.form.item ?? {}, FINISH_KEYS), finish_note: clean(c.form.finish_note, 200), error: e.message } });
+  }
+  return c.back;
+}
+
+// ---------------------------------------------------------------- pengaturan
+
+const handlers: Record<string, Handler> = {
+  '/admin/levels': (c) => guard(c, async () => {
+    const id = int(c.form.id);
+    if (c.form.action === 'delete') {
+      await levelDelete(id);
+      await setFlash('Jenjang dihapus.');
+    } else {
+      await levelSave(id, c.form);
+      await setFlash(id ? 'Jenjang disimpan.' : 'Jenjang ditambahkan.');
+    }
+  }),
+
+  '/admin/form-settings': async (c) => {
+    const mode = str(c.form.mode);
+    const date = str(c.form.date).trim();
+    if (!HANDOVER_DATE_MODES[mode]) {
+      await setFlash('Pilihan tanggal tidak dikenal.', 'danger');
+    } else if (mode === 'fixed' && (!isDate(date) || date < '2000-01-01' || date > '2100-12-31')) {
+      await setFlash('Isi tanggal tetap yang valid.', 'danger');
+    } else {
+      await settingSet('handover_date_mode', mode);
+      if (mode === 'fixed') await settingSet('handover_date', date);
+      await setFlash('Pengaturan form serah terima disimpan.');
+    }
+    return '/admin/form-settings';
+  },
+
+  '/admin/identity': async (c) => {
+    requirePin(c);
+    const appName = clean(c.form.app_name, 60);
+    const school = clean(c.form.school_name, 80);
+    const location = clean(c.form.school_location, 60);
+    if (!appName || !school) {
+      await setFlash('Nama aplikasi dan nama sekolah wajib diisi.', 'danger');
+      return '/admin/identity';
+    }
+    await settingSet('app_name', appName);
+    await settingSet('school_name', school);
+    await settingSet('school_location', location);
+    await setFlash('Identitas disimpan.');
+    return '/admin/identity';
+  },
+
+  '/admin/assistants': async (c) => {
+    requirePin(c);
+    const id = int(c.form.id);
+    try {
+      if (c.form.action === 'delete') {
+        const email = await value<string>('SELECT email::text FROM assistants WHERE id = ?', [id]);
+        if (email === null) throw new InventoryError('Admin tidak ditemukan.');
+        await exec('DELETE FROM assistants WHERE id = ?', [id]);
+        await exec('DELETE FROM sessions WHERE kind = ? AND email = ?', ['staff', email]);
+        await setFlash(email + ' tidak lagi bisa masuk ke panel.');
+      } else {
+        const email = str(c.form.email).trim().toLowerCase();
+        const name = clean(c.form.name, 80);
+        if (!validEmail(email)) throw new InventoryError('Email tidak valid.');
+        const { domains } = await googleConfig();
+        if (domains.length && !domains.includes(email.split('@')[1])) throw new InventoryError('Harus email sekolah (@' + domains.join(', @') + ').');
+        const other = await one('SELECT id FROM assistants WHERE email = ?', [email]);
+        if (other && other.id !== id) throw new InventoryError(email + ' sudah terdaftar.');
+        if (id) {
+          const n = await exec("UPDATE assistants SET email = ?, name = ?, role = 'admin' WHERE id = ?", [email, name, id]);
+          if (!n) throw new InventoryError('Admin tidak ditemukan.');
+          await setFlash('Admin email disimpan.');
+        } else {
+          if (Number(await value('SELECT COUNT(*) FROM assistants')) >= 50) throw new InventoryError('Admin email paling banyak 50 orang.');
+          await exec("INSERT INTO assistants (email, name, role) VALUES (?, ?, 'admin')", [email, name]);
+          await setFlash('Admin ditambahkan. Ia masuk dari halaman login admin dengan tombol "Masuk dengan Google".');
+        }
+      }
+    } catch (e) {
+      if (!(e instanceof InventoryError)) throw e;
+      await setFlash(e.message, 'danger');
+    }
+    return '/admin/assistants';
+  },
+
+  '/admin/google': async (c) => {
+    requirePin(c);
+    const clientId = str(c.form.client_id).trim();
+    const secret = str(c.form.client_secret).trim();
+    const domains = [...new Set(str(c.form.domains).split(',').map((d) => d.trim().replace(/^@+/, '').toLowerCase()).filter(Boolean))];
+    let error = '';
+    if (clientId !== '' && !/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(clientId)) {
+      error = 'Client ID tidak dikenali. Bentuknya seperti 1234567890-abc123.apps.googleusercontent.com';
+    } else if (secret.length > 200) {
+      error = 'Client Secret terlalu panjang.';
+    } else if (!domains.length) {
+      error = 'Isi minimal satu domain email sekolah.';
+    } else {
+      const bad = domains.find((d) => !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d));
+      if (bad) error = 'Domain tidak valid: ' + bad;
+    }
+    if (error) {
+      await setFlash(error, 'danger');
+      await setReopen({ google: { client_id: clientId, domains: str(c.form.domains) } });
+      return '/admin/google';
+    }
+    await settingSet('google_client_id', clientId);
+    if (secret !== '') await settingSet('google_client_secret', secret); // kosong = secret lama dipakai
+    await settingSet('google_domains', domains.join(','));
+    await setFlash('Pengaturan login Google disimpan.');
+    return '/admin/google';
+  },
+
+  '/admin/pin': async (c) => {
+    requirePin(c);
+    const neu = str(c.form.new_pin);
+    if (!(await pinMatches(str(c.form.old_pin)))) await setFlash('PIN lama salah.', 'danger');
+    else if (!pinValidFormat(neu)) await setFlash('PIN baru harus 6 digit angka.', 'danger');
+    else if (neu !== str(c.form.new_pin_confirm)) await setFlash('Konfirmasi PIN baru tidak sama.', 'danger');
+    else {
+      await pinSet(neu);
+      await setFlash('PIN berhasil diganti.');
+    }
+    return '/admin/pin';
+  },
+
+  '/admin/import': importAction,
+  '/admin/bulk-delete': bulkAction,
+};
+
+function requirePin(c: ActionCtx): void {
+  if (c.session.kind !== 'pin') throw new InventoryError('Halaman itu hanya bisa dibuka dengan login PIN admin.');
+}
+
+// ---------------------------------------------------------------- impor CSV
+
+async function importAction(c: ActionCtx): Promise<string> {
+  const types = importTypes();
+  const requested = str(c.form.type || c.query.get('type'));
+  const type = types[requested] ? requested : 'laptop';
+  const action = str(c.form.action);
+  await exec("DELETE FROM import_uploads WHERE created_at < now() - interval '1 day'");
+  try {
+    if (action === 'upload') {
+      const file = c.file;
+      if (!file || file.size === 0) throw new InventoryError('Pilih file CSV dulu.');
+      if (file.size > IMPORT_MAX_BYTES) throw new InventoryError('File lebih dari 2 MB. Pecah menjadi beberapa file.');
+      if (/\.(xlsx?|ods)$/i.test(file.name)) {
+        throw new InventoryError('File Excel belum bisa dibaca langsung. Di Excel pilih File > Save As > "CSV UTF-8 (Comma delimited)", lalu unggah file .csv-nya.');
+      }
+      const parsed = csvParse(new Uint8Array(await file.arrayBuffer()));
+      if (!parsed.rows.length) throw new InventoryError('File hanya berisi judul kolom, belum ada data.');
+      importColumns(type, parsed.header); // cek kolom wajib sebelum disimpan
+      const token = randomBytes(12).toString('hex');
+      await exec('DELETE FROM import_uploads WHERE session_id = ?', [c.session.id]);
+      await exec('INSERT INTO import_uploads (token, session_id, type, file_name, data) VALUES (?, ?, ?, ?, (?::text)::jsonb)',
+        [token, c.session.id, type, Array.from(file.name).slice(0, 120).join(''), JSON.stringify(parsed)]);
+      return '/admin/import' + qs({ type, preview: token });
+    }
+    if (action === 'commit' || action === 'cancel') {
+      const token = str(c.form.token);
+      const up = await one('SELECT * FROM import_uploads WHERE token = ? AND session_id = ?', [token, c.session.id]);
+      await exec('DELETE FROM import_uploads WHERE token = ?', [token]);
+      if (!up) throw new InventoryError('Pratinjau impor sudah tidak berlaku. Unggah file lagi.');
+      if (action === 'cancel') {
+        await setFlash('Impor dibatalkan.', 'secondary');
+        return '/admin/import' + qs({ type: up.type });
+      }
+      const result = await importRun(up.type, up.data, true, up.file_name);
+      const n = result.counts;
+      await setFlash(types[up.type].title + ': ' + n.new + ' baru, ' + n.update + ' diperbarui, ' + n.same + ' sama' + (n.error ? ', ' + n.error + ' baris dilewati karena galat' : '') + '.'
+        + (result.batch_id && n.new ? ' Bila salah, impor ini bisa dibatalkan di Pengaturan > Hapus Massal (login PIN).' : ''), n.error ? 'warning' : 'success');
+      return '/admin/import' + qs({ type: up.type });
+    }
+  } catch (e) {
+    if (!(e instanceof InventoryError)) throw e;
+    await setFlash(e.message, 'danger');
+  }
+  return '/admin/import' + qs({ type });
+}
+
+// ---------------------------------------------------------------- hapus massal
+
+const run = promisify(execFile);
+
+/** Salinan database (pg_dump) sebelum hapus massal. 10 terakhir disimpan. Mengembalikan nama file. */
+async function backupBeforeDelete(): Promise<string> {
+  const dir = join(process.env.BACKUP_DIR || join(process.cwd(), 'storage/backups'), 'sebelum-hapus');
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
+  const name = `sebelum-hapus-${stamp}-${randomBytes(2).toString('hex')}.dump`;
+  try {
+    await run('pg_dump', ['--format=custom', '--no-owner', '--file=' + join(dir, name), '--dbname=' + process.env.DATABASE_URL], { timeout: 120000 });
+  } catch (e) {
+    throw new InventoryError('Salinan database sebelum hapus gagal dibuat, jadi tidak ada yang dihapus. (' + (e instanceof Error ? e.message.split('\n')[0] : 'pg_dump') + ')');
+  }
+  const old = readdirSync(dir).filter((f) => f.startsWith('sebelum-hapus-')).sort().reverse();
+  for (const f of old.slice(10)) rmSync(join(dir, f), { force: true });
+  return name;
+}
+
+async function bulkAction(c: ActionCtx): Promise<string> {
+  requirePin(c);
+  const types = importTypes();
+  const action = str(c.form.action);
+  const expect = c.form.expect === undefined ? -1 : int(c.form.expect);
+  const target = types[str(c.query.get('target'))] ? str(c.query.get('target')) : 'students';
+  const f = bulkFilter(Object.fromEntries(c.query.entries()));
+  f.batch = '';
+  const filterQuery = qs({ target, ...f, preview: 1 });
+  const back = action === 'undo' ? '/admin/bulk-delete' + qs({ undo: int(c.form.batch_id) }) : '/admin/bulk-delete' + filterQuery;
+  if (str(c.form.confirm).trim() !== 'HAPUS') {
+    await setFlash('Ketik HAPUS (huruf besar) untuk mengonfirmasi.', 'danger');
+    return back;
+  }
+  try {
+    const batch = action === 'undo' ? await importBatchGet(int(c.form.batch_id)) : null;
+    if (action === 'undo' && !batch) throw new InventoryError('Riwayat impor tidak ditemukan.');
+    const backup = await backupBeforeDelete();
+    let r;
+    let what: string;
+    if (batch) {
+      r = await importUndo(batch.id, true, expect);
+      what = 'Impor ' + (types[batch.type]?.title ?? batch.type) + ' dibatalkan';
+    } else {
+      r = await bulkDelete([target], f, true, expect);
+      what = types[target].title;
+    }
+    await setFlash(what + ': ' + r.deleted + ' data dihapus' + (r.skipped ? ', ' + r.skipped + ' dilewati karena punya riwayat' : '') + '. Salinan database sebelum hapus: ' + backup + '.');
+    return '/admin/bulk-delete';
+  } catch (e) {
+    if (!(e instanceof InventoryError)) throw e;
+    await setFlash(e.message, 'danger');
+    return back;
+  }
+}
+
+// ---------------------------------------------------------------- dispatcher
+
+export async function runAction(c: ActionCtx): Promise<string> {
+  const fixed = handlers[c.path];
+  if (fixed) return (await fixed(c)) ?? c.back;
+  const route = pageRoute(c.path.replace(/^\/admin\//, ''));
+  if (!route) throw new InventoryError('Halaman tidak dikenal.');
+  switch (route.view) {
+    case 'people': return peopleAction(c, route.ptype);
+    case 'items': return itemAction(c, route.cat);
+    case 'models': return modelAction(c, route.cat);
+    case 'assignments': return assignmentAction(c, route.cat);
+    case 'repairs': return repairAction(c, route.group);
+    default: return c.back;
+  }
+}
+
+export { actorOf, catHas };

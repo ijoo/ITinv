@@ -1,0 +1,11 @@
+node_modules/
+.next/
+public/assets/vendor/
+.env
+.env.local
+*.log
+.DS_Store
+next-env.d.ts
+*.tsbuildinfo
+storage/
+coverage/

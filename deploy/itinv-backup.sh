@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# itinv-backup — salin database ITinv (pg_dump format custom) ke BACKUP_DIR. Disimpan 30 hari.
+# Pulihkan: sudo itinv-restore /var/backups/itinv/itinv-YYYYmmdd-HHMMSS.dump
+set -euo pipefail
+ENV_FILE=/etc/itinv/env
+[ "$(id -u)" -eq 0 ] || { echo "jalankan sebagai root: sudo itinv-backup" >&2; exit 1; }
+BACKUP_DIR=$(sed -n 's/^BACKUP_DIR=//p' "$ENV_FILE" 2>/dev/null | tail -1)
+BACKUP_DIR=${BACKUP_DIR:-/var/backups/itinv}
+KEEP_DAYS=${KEEP_DAYS:-30}
+install -d -m 0750 -o itinv -g itinv "$BACKUP_DIR"
+FILE="$BACKUP_DIR/itinv-$(date +%Y%m%d-%H%M%S).dump"
+runuser -u postgres -- pg_dump --format=custom --no-owner --dbname=itinv > "$FILE.part"
+mv "$FILE.part" "$FILE"
+chmod 0640 "$FILE"; chown root:itinv "$FILE"
+find "$BACKUP_DIR" -maxdepth 1 -name 'itinv-*.dump' -mtime +"$KEEP_DAYS" -delete
+find "$BACKUP_DIR/sebelum-hapus" -maxdepth 1 -name '*.dump' -mtime +"$KEEP_DAYS" -delete 2>/dev/null || true
+echo "$FILE ($(du -h "$FILE" | cut -f1))"

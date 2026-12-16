@@ -1,0 +1,8 @@
+[Unit]
+Description=Backup database ITinv
+After=postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/itinv-backup
+Nice=10

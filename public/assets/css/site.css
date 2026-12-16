@@ -1,0 +1,162 @@
+/* Inventory IT — gaya khusus situs. Warna hanya dari variabel IPEKA UI. */
+
+.inv-level { background: var(--ip-primary-surface); color: var(--ip-navy); font-weight: 600; }
+
+.inv-stat-link { color: inherit; text-decoration: none; transition: border-color .15s; }
+.inv-stat-link:hover { border-color: var(--ip-primary-border); color: inherit; }
+
+/* Login: PIN sebagai cadangan di bawah tombol Google (sama dengan book) */
+.it-pin-login { margin-top: 1.5rem; }
+.it-pin-login summary { color: var(--bs-secondary-color); font-size: .875rem; cursor: pointer; margin-bottom: .75rem; }
+
+/* Autocomplete */
+.inv-ac { position: relative; }
+.inv-ac-menu {
+  position: absolute; z-index: 1070; left: 0; right: 0; top: calc(100% + 2px);
+  max-height: 300px; overflow-y: auto; background: #fff;
+  border: 1px solid var(--ip-primary-border); border-radius: .5rem;
+  box-shadow: 0 .5rem 1rem rgba(16, 34, 69, .12);
+}
+.inv-ac-item {
+  display: block; width: 100%; text-align: left; border: 0; background: transparent;
+  padding: .5rem .75rem; color: var(--ip-text);
+}
+.inv-ac-item + .inv-ac-item { border-top: 1px solid #F5F5F5; }
+.inv-ac-item:hover, .inv-ac-item.active { background: var(--ip-primary-surface); }
+.inv-ac-main { display: block; font-weight: 600; color: var(--ip-navy); overflow-wrap: anywhere; }
+.inv-ac-sub { display: block; font-size: .8125rem; color: var(--ip-text-muted); overflow-wrap: anywhere; }
+.inv-ac-empty { padding: .625rem .75rem; font-size: .875rem; color: var(--ip-text-muted); }
+
+/* Modal serah terima */
+.inv-step + .inv-step { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid #F5F5F5; }
+.inv-step-title { display: flex; align-items: center; gap: .5rem; font-size: 1rem; margin-bottom: .75rem; }
+.inv-step-title span {
+  display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem;
+  border-radius: 50%; background: var(--ip-primary); color: #fff; font-size: .8125rem;
+}
+.inv-picked, .inv-new { margin-top: .5rem; padding: .625rem .75rem; border-radius: .5rem; }
+.inv-picked { background: var(--bs-body-bg); }
+.inv-new { border: 1px dashed var(--ip-primary-border); }
+.inv-master { padding: .625rem .75rem; border-radius: .5rem; background: var(--bs-body-bg); }
+
+/* Pilihan hasil (popup Selesaikan Perbaikan) */
+.inv-choice { display: flex; gap: .75rem; align-items: flex-start; padding: .625rem .75rem; border: 1px solid var(--ip-primary-border); border-radius: .5rem; cursor: pointer; }
+.inv-choice:has(input:checked) { background: var(--ip-primary-surface); }
+.inv-choice .form-check-input { margin-top: .2rem; flex: none; }
+
+/* Lacak */
+.inv-dl { display: grid; grid-template-columns: minmax(7rem, auto) 1fr; gap: .375rem 1rem; margin-bottom: 1rem; }
+.inv-dl dt { font-weight: 500; color: var(--ip-text-muted); }
+.inv-dl dd { margin: 0; overflow-wrap: anywhere; }
+.inv-timeline { list-style: none; margin: 0; padding: 0 0 0 1.25rem; border-left: 2px solid var(--ip-primary-border); }
+.inv-timeline-item { position: relative; padding-bottom: 1rem; }
+.inv-timeline-item:last-child { padding-bottom: 0; }
+.inv-timeline-item::before {
+  content: ""; position: absolute; left: calc(-1.25rem - 6px); top: .375rem;
+  width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 2px solid var(--ip-primary-border);
+}
+.inv-timeline-item.is-current::before { background: var(--ip-primary); border-color: var(--ip-primary); }
+.inv-timeline-main { overflow-wrap: anywhere; }
+
+/* Impor */
+.inv-file { max-width: 360px; }
+.inv-preview { max-height: 480px; overflow-y: auto; }
+
+/* Aksi massal guru/siswa */
+.inv-check { width: 2.25rem; }
+.inv-bulk {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: .75rem;
+  padding: .5rem .75rem; border-radius: .5rem; background: var(--ip-primary-surface); color: var(--ip-navy);
+}
+.inv-bulk-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-left: auto; }
+
+/* Impor: pilihan jenis per grup */
+.inv-import-group { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; }
+.inv-import-group + .inv-import-group { margin-top: .375rem; }
+.inv-import-label { min-width: 6.5rem; font-size: .8125rem; font-weight: 600; color: var(--ip-text-muted); }
+.inv-import-group .nav-link { padding: .25rem .625rem; font-size: .875rem; }
+
+@media (max-width: 575.98px) {
+  .inv-dl { grid-template-columns: 1fr; gap: 0; }
+  .inv-dl dd { margin-bottom: .5rem; }
+  .inv-bulk-actions { margin-left: 0; }
+  .inv-import-label { min-width: 100%; }
+}
+
+/* Form serah terima (admin/handover.php): halaman A4 untuk dicetak dan ditandatangani.
+   Isi tiap halaman (.hv-inner) diperkecil otomatis oleh handover.js bila tidak muat satu A4. */
+.hv-body { background: #F5F5F5; color: #102245; font-family: Arial, Helvetica, sans-serif; }
+.hv-toolbar {
+  position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem;
+  padding: .625rem 1rem; background: #fff; border-bottom: 1px solid var(--ip-primary-border); font-family: Inter, sans-serif;
+}
+.hv-officer { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: .875rem; }
+.hv-officer input { width: 12rem; }
+.hv-hint { font-size: .8125rem; color: var(--ip-text-muted); margin-right: auto; }
+.hv-page {
+  position: relative; width: 210mm; height: 297mm; margin: 1rem auto; padding: 10mm 12mm; overflow: hidden;
+  background: #fff; box-shadow: 0 .25rem 1rem rgba(16, 34, 69, .12); font-size: 8pt; line-height: 1.2;
+}
+.hv-inner { position: relative; transform-origin: top left; }
+.hv-logo { position: absolute; top: 0; right: 0; width: 28mm; }
+.hv-title { margin: 9mm 0 5mm; text-align: center; font: 700 14pt/1.2 Arial, sans-serif; color: #102245; }
+.hv-info { margin-bottom: 3.5mm; border-collapse: collapse; font-size: 8.5pt; }
+.hv-info td { padding: .7mm 0; vertical-align: bottom; }
+.hv-info td:first-child { width: 48mm; }
+.hv-info td:nth-child(2) { width: 5mm; font-weight: 700; }
+.hv-line { width: 72mm; border-bottom: 1px solid #102245; }
+.hv-dates { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 1mm; }
+.hv-grid, .hv-sign { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.hv-grid th, .hv-grid td, .hv-sign td { border: 1px solid #404040; padding: .3mm 1.2mm; vertical-align: middle; }
+.hv-grid th { background: #F5F5F5; text-align: center; font-weight: 700; padding: .8mm; }
+.hv-c1 { width: 14%; }
+.hv-c2 { width: 36%; }
+.hv-check { display: flex; align-items: center; gap: 2mm; min-height: 3.9mm; }
+.hv-box { flex: none; display: inline-block; width: 3mm; height: 3mm; border: 1px solid #404040; border-radius: .5mm; }
+.hv-box.is-checked { position: relative; }
+.hv-box.is-checked::after { content: ""; position: absolute; left: .9mm; top: .1mm; width: 1.1mm; height: 2mm; border: solid #102245; border-width: 0 .4mm .4mm 0; transform: rotate(45deg); }
+.hv-notes td { height: 16mm; vertical-align: top; border-bottom: 0; }
+.hv-note { margin-top: 1mm; }
+.hv-sign td { height: 19mm; text-align: center; vertical-align: top; }
+.hv-names td { height: 4.5mm; vertical-align: middle; }
+/* Halaman 2: Tanda Terima */
+.hv-title-2 { margin: 22mm 0 2mm; font-size: 16pt; letter-spacing: .02em; }
+.hv-subtitle { margin: 0 0 12mm; text-align: center; font: 700 12pt/1.2 Arial, sans-serif; }
+.hv-info-2 { margin: 0 0 14mm 18mm; font-size: 11pt; }
+.hv-info-2 td { padding: 1.4mm 0; }
+.hv-info-2 td:first-child { width: 48mm; }
+.hv-agree { display: flex; gap: 3mm; align-items: flex-start; max-width: 110mm; }
+.hv-agree .hv-box { margin-top: .8mm; width: 3.4mm; height: 3.4mm; }
+.hv-date-2 { margin: 0 0 3mm 25mm; font-size: 11pt; }
+.hv-sign-2 { width: 140mm; margin-left: 25mm; font-size: 11pt; }
+.hv-sign-2 td { height: 38mm; }
+.hv-sign-2 .hv-names td { height: 8mm; border-top: 0; }
+.hv-sign-2 tr:first-child td { border-bottom: 0; }
+
+@page { size: A4; margin: 0; }
+@media print {
+  .hv-body { background: #fff; }
+  .hv-toolbar { display: none; }
+  .hv-page { margin: 0; box-shadow: none; break-after: page; }
+  .hv-page:last-of-type { break-after: auto; }
+}
+
+/* FPP (admin/fpp.php): kertas A5, format mengikuti FPP.pdf pengguna */
+.hv-a5 { width: 148mm; height: 210mm; padding: 8mm 9mm; font-size: 8pt; page: fpp-a5; }
+@page fpp-a5 { size: A5; margin: 0; }
+.fpp-head { display: grid; grid-template-columns: 22mm 1fr 22mm; align-items: center; border: 1px solid #102245; border-bottom: 0; padding: 1.5mm 2mm; }
+.fpp-head img { width: 20mm; }
+.fpp-head h1 { margin: 0; text-align: center; font: 700 12pt/1.2 Arial, sans-serif; color: #102245; }
+.fpp-row { display: flex; align-items: center; gap: 2mm; padding: 1.6mm 2mm; border-left: 1px solid #102245; border-right: 1px solid #102245; }
+.fpp-label { width: 20mm; }
+.fpp-label-2 { width: auto; margin-left: auto; }
+.fpp-box { min-width: 34mm; padding: .4mm 1.5mm; border: 1px solid #102245; }
+.fpp-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: .6mm 4mm; padding: 1.6mm 2mm 1.6mm 24mm; background: #F5F5F5; border-left: 1px solid #102245; border-right: 1px solid #102245; font-size: 9pt; }
+.fpp-kinds div { display: flex; align-items: center; gap: 1.5mm; }
+.fpp-table, .fpp-sign { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.fpp-table th, .fpp-table td, .fpp-sign th, .fpp-sign td { border: 1px solid #102245; padding: 1mm 1.5mm; vertical-align: top; }
+.fpp-table th { background: #F5F5F5; text-align: center; font-weight: 400; vertical-align: bottom; }
+.fpp-table tbody tr { height: 24mm; }
+.fpp-table tbody td:first-child { vertical-align: middle; }
+.fpp-sign th { background: #F5F5F5; text-align: center; }
+.fpp-sign td { height: 20mm; text-align: center; vertical-align: bottom; }

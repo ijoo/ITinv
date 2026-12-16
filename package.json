@@ -1,0 +1,35 @@
+{
+  "name": "itinv",
+  "version": "2.0.1",
+  "private": true,
+  "description": "Inventory IT sekolah: laptop guru, Chromebook siswa, periferal, serah terima, dan perbaikan (FPP).",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20.9"
+  },
+  "scripts": {
+    "dev": "node scripts/copy-vendor.mjs && next dev",
+    "build": "node scripts/copy-vendor.mjs && next build",
+    "start": "next start",
+    "migrate": "node scripts/migrate.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "reset-pin": "node scripts/reset-pin.mjs"
+  },
+  "dependencies": {
+    "bootstrap": "^5.3.9",
+    "next": "^16.5.2",
+    "postgres": "^4.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remixicon": "^4.9.1",
+    "sweetalert2": "^11.26.28"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
