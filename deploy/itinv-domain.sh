@@ -133,8 +133,7 @@ import json, os, sys, datetime
 st, rid, act, msg, out = sys.argv[1:6]
 text = ""
 if out and os.path.exists(out):
-    text = "
-".join(open(out, errors="replace").read().splitlines()[-80:])
+    text = chr(10).join(open(out, errors="replace").read().splitlines()[-80:])
 d = {"id": rid, "action": act, "state": st, "message": msg, "output": text,
      "at": datetime.datetime.now(datetime.timezone.utc).isoformat()}
 tmp = sys.argv[6] + ".tmp"
