@@ -3,6 +3,10 @@
 Setiap perubahan menaikkan versi di `package.json` (SemVer: perbaikan = patch, fitur = minor, perubahan
 yang perlu langkah manual = major) dan diberi tag git `vX.Y.Z`. Versi tampil di topbar admin dan `/api/health`.
 
+## 2.4.1 — 2026-12-17
+- Bagian **Server** di Dashboard kini tampil juga untuk login Google (link Backup & Restore / Log tetap khusus PIN),
+  dan dipindah ke baris paling atas.
+
 ## 2.4.0 — 2026-12-17
 - Dashboard: kotak **Lacak** dan tabel **Peminjaman terbaru** dihapus (Lacak tetap ada di menu Data Laptop / Chromebook).
 - Bagian baru **Server** di Dashboard (login PIN): pemakaian RAM & swap, storage (disk sistem, folder backup, data

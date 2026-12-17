@@ -1,4 +1,4 @@
-// Bagian "Server" di Dashboard (khusus PIN): RAM, storage, status layanan, dan status backup.
+// Bagian "Server" di baris teratas Dashboard (semua admin; link Backup/Log hanya untuk PIN): RAM, storage, status layanan, dan status backup.
 import { formatBytes } from '@/lib/backup';
 import { APP_VERSION } from '@/lib/config';
 import { uptimeText, type ServerInfo, type ServiceState, type Usage } from '@/lib/server-info';
@@ -29,7 +29,7 @@ function Bar({ u }: { u: Usage }) {
   );
 }
 
-export function ServerPanel({ info }: { info: ServerInfo }) {
+export function ServerPanel({ info, admin }: { info: ServerInfo; admin: boolean }) {
   const b = info.backup;
   const ageH = b.lastDaily ? (Date.now() - b.lastDaily.time.getTime()) / 3600_000 : Infinity;
   const failed = b.lastResult !== '' && b.lastResult !== 'success';
@@ -105,7 +105,7 @@ export function ServerPanel({ info }: { info: ServerInfo }) {
                       : <span className="text-danger" title={d.lastMessage}>gagal</span>}</>}
                 </dd>
               </dl>
-              <a href="/admin/backup">Backup &amp; Restore</a> · <a href="/admin/logs?source=backup">Log backup</a>
+              {admin ? <><a href="/admin/backup">Backup &amp; Restore</a> · <a href="/admin/logs?source=backup">Log backup</a></> : null}
             </div>
           </div>
         </div>
