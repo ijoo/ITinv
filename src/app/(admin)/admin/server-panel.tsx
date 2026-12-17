@@ -12,6 +12,9 @@ const STATE: Record<ServiceState, [string, string]> = {
   off: ['Mati', 'text-bg-danger'],
   failed: ['Gagal', 'text-bg-danger'],
   missing: ['Tidak terpasang', 'text-bg-secondary'],
+  active: ['Aktif', 'text-bg-success'],
+  expiring: ['Segera habis', 'text-bg-warning'],
+  expired: ['Kedaluwarsa', 'text-bg-danger'],
 };
 
 function Bar({ u, text }: { u: Usage; text?: string }) {
@@ -72,7 +75,8 @@ export function ServerPanel({ info, admin }: { info: ServerInfo; admin: boolean 
                 <li className="list-group-item d-flex justify-content-between align-items-center gap-2" key={x.unit}>
                   <span>
                     {x.label}
-                    {x.state === 'running' && x.detail ? <div className="small text-secondary">sejak {fmt.format(new Date(x.detail))}</div>
+                    {x.until ? <div className="small text-secondary">{x.unit} · berlaku s/d {fmt.format(new Date(x.until))}</div>
+                      : x.state === 'running' && x.detail ? <div className="small text-secondary">sejak {fmt.format(new Date(x.detail))}</div>
                       : x.state !== 'running' && x.detail ? <div className="small text-secondary">{x.unit}: {x.detail}</div> : null}
                   </span>
                   <span className={'badge ' + STATE[x.state][1]}>{STATE[x.state][0]}</span>

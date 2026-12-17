@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # ITinv — installer untuk VPS baru (Debian 12/13, Ubuntu 22.04/24.04).
 #
-# Memasang semua yang dibutuhkan (nginx, PostgreSQL, Node.js LTS, Certbot, firewall), menyiapkan database,
-# membangun aplikasi, menjalankannya sebagai service systemd, memasang SSL Let's Encrypt, dan backup harian.
+# Memasang semua yang dibutuhkan (nginx, PostgreSQL, Node.js LTS, Certbot terbaru, firewall), menyiapkan database,
+# membangun aplikasi, menjalankannya sebagai service systemd, memasang SSL Let's Encrypt (domain atau IP), dan backup harian.
 # Aman dijalankan ulang: setiap langkah dicek dulu sebelum dipasang.
 #
 # Pakai:
@@ -10,8 +10,9 @@
 #   sudo bash install.sh                       # dari folder hasil clone (kode diambil dari folder ini)
 #
 # Opsi:
-#   --domain NAMA      domain situs (DNS A record harus sudah mengarah ke VPS ini). Kosong = pakai IP, tanpa SSL.
-#   --email EMAIL      email untuk Let's Encrypt (pemberitahuan sertifikat kedaluwarsa).
+#   --domain NAMA      domain situs (DNS A record harus sudah mengarah ke VPS ini). Kosong = pakai IP publik VPS,
+#                      juga dengan SSL (sertifikat IP Let's Encrypt berlaku ±6 hari, diperpanjang otomatis).
+#   --email EMAIL      email akun Let's Encrypt (opsional).
 #   --repo URL         alamat git repo ITinv (bila tidak dijalankan dari folder clone).
 #   --branch NAMA      branch git (bawaan: main).
 #   --source FOLDER    salin kode dari folder lokal, bukan git clone.
@@ -121,11 +122,11 @@ if [ "$DEPS_ONLY" = 0 ] && [ -z "$SOURCE" ] && [ -z "$REPO" ]; then
 fi
 
 if [ "$DEPS_ONLY" = 0 ]; then
-  [ -n "$DOMAIN" ] || ask DOMAIN "Domain situs (kosongkan bila belum ada, akses lewat IP)" ""
+  [ -n "$DOMAIN" ] || ask DOMAIN "Domain situs (kosongkan untuk memakai IP VPS, tetap dengan SSL)" ""
   DOMAIN=$(echo "$DOMAIN" | tr 'A-Z' 'a-z' | sed -E 's#^https?://##; s#/.*$##')
   if [ -n "$DOMAIN" ] && ! [[ "$DOMAIN" =~ ^[a-z0-9-]+(\.[a-z0-9-]+)+$ ]]; then die "domain tidak valid: $DOMAIN"; fi
-  if [ -n "$DOMAIN" ] && [ "$SSL" = 1 ] && [ -z "$EMAIL" ]; then
-    ask EMAIL "Email untuk Let's Encrypt" ""
+  if [ "$SSL" = 1 ] && [ -z "$EMAIL" ]; then
+    ask EMAIL "Email untuk Let's Encrypt (boleh kosong)" ""
   fi
 fi
 
@@ -134,8 +135,19 @@ export DEBIAN_FRONTEND=noninteractive
 step "Memasang paket sistem"
 apt-get update -qq
 apt-get install -y -qq ca-certificates curl gnupg git rsync nginx postgresql postgresql-contrib \
-  ufw certbot python3-certbot-nginx openssl >/dev/null
-ok "nginx, PostgreSQL $(psql --version | awk '{print $3}'), certbot, git"
+  ufw python3-venv openssl >/dev/null
+ok "nginx, PostgreSQL $(psql --version | awk '{print $3}'), git"
+# Certbot dari apt terlalu lama untuk sertifikat alamat IP (butuh >= 5.4): pasang versi terbaru lewat pip
+# (/opt/certbot). Dijalankan lagi di setiap itinv-update (deploy/post-update.sh) agar tetap terbaru.
+if [ "$DEPS_ONLY" = 0 ] || [ "$SSL" = 1 ]; then
+  CERTBOT_SH=""
+  for f in "${SCRIPT_DIR:+$SCRIPT_DIR/deploy/certbot-install.sh}" "$APP_DIR/deploy/certbot-install.sh"; do
+    [ -n "$f" ] && [ -f "$f" ] && { CERTBOT_SH=$f; break; }
+  done
+  if [ -n "$CERTBOT_SH" ]; then
+    bash "$CERTBOT_SH" --upgrade || warn "certbot terbaru gagal dipasang; dicoba lagi saat memasang SSL"
+  fi
+fi
 
 node_major() { command -v node >/dev/null && node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0; }
 if [ "$(node_major)" -lt "$NODE_MAJOR" ]; then
@@ -195,14 +207,17 @@ step "Menulis konfigurasi $ENV_FILE"
 if [ -z "$DOMAIN" ]; then
   HOST=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i=1;i<NF;i++) if ($i=="src") print $(i+1)}' | head -1)
   HOST=${HOST:-$(hostname -I | awk '{print $1}')}
-  SSL=0
 else
   HOST=$DOMAIN
 fi
 AUTH_SECRET=$(envget AUTH_SECRET); [ -n "$AUTH_SECRET" ] || AUTH_SECRET=$(openssl rand -hex 32)
 SETUP_TOKEN=$(envget SETUP_TOKEN); [ -n "$SETUP_TOKEN" ] || SETUP_TOKEN=$(openssl rand -hex 4 | tr 'a-f' 'A-F')-$(openssl rand -hex 4 | tr 'a-f' 'A-F')
 SCHEME=http
-[ "$SSL" = 1 ] && [ -f "/etc/letsencrypt/live/$HOST/fullchain.pem" ] && SCHEME=https
+# Install ulang: alamat HTTPS yang sudah jalan dipertahankan sampai langkah SSL memeriksanya lagi.
+OLD_URL=$(envget APP_URL)
+if [ "$SSL" = 1 ] && [[ "$OLD_URL" == https://* ]] && [ -f /etc/letsencrypt/live/itinv/fullchain.pem ]; then
+  SCHEME=https; [ -n "$DOMAIN" ] || HOST=${OLD_URL#https://}
+fi
 write_env() {
   umask 027
   cat > "$ENV_FILE" <<EOF
@@ -259,10 +274,13 @@ ok "service itinv aktif, backup harian 23.00 ($BACKUP_DIR)"
 # ------------------------------------------------------------------ nginx
 step "Mengatur nginx"
 NGINX_SITE=/etc/nginx/sites-available/itinv.conf
-if [ -f "$NGINX_SITE" ] && grep -q 'managed by Certbot' "$NGINX_SITE" && grep -q "server_name $HOST;" "$NGINX_SITE"; then
+if [ -f "$NGINX_SITE" ] && grep -q 'ssl_certificate' "$NGINX_SITE" && [ "$SCHEME" = https ]; then
   ok "konfigurasi nginx dengan SSL sudah ada, tidak ditimpa"
 else
-  sed -e "s#@SERVER_NAME@#${DOMAIN:-_}#g" -e "s#@PORT@#$PORT#g" "$APP_DIR/deploy/nginx.conf" > "$NGINX_SITE"
+  NGINX_DEFAULT=""; [ -n "$DOMAIN" ] || NGINX_DEFAULT=" default_server"
+  install -d -m 0755 /var/www/itinv-acme
+  sed -e "s#@SERVER_NAME@#${DOMAIN:-_}#g" -e "s#@PORT@#$PORT#g" -e "s#@DEFAULT@#$NGINX_DEFAULT#g" \
+    "$APP_DIR/deploy/nginx.conf" > "$NGINX_SITE"
   ln -sf "$NGINX_SITE" /etc/nginx/sites-enabled/itinv.conf
   if [ -z "$DOMAIN" ]; then rm -f /etc/nginx/sites-enabled/default; fi
 fi
@@ -281,21 +299,24 @@ if [ "$FIREWALL" = 1 ]; then
 fi
 
 # ------------------------------------------------------------------ SSL
-if [ "$SSL" = 1 ] && [ -n "$DOMAIN" ]; then
-  step "Memasang sertifikat SSL Let's Encrypt untuk $DOMAIN"
-  PUBLIC_IP=$(curl -fsS4 --max-time 5 https://api.ipify.org 2>/dev/null || true)
-  DNS_IP=$(getent ahostsv4 "$DOMAIN" 2>/dev/null | awk 'NR==1 {print $1}')
-  if [ -n "$PUBLIC_IP" ] && [ -n "$DNS_IP" ] && [ "$PUBLIC_IP" != "$DNS_IP" ]; then
-    warn "DNS $DOMAIN mengarah ke $DNS_IP, sedangkan IP VPS ini $PUBLIC_IP (abaikan bila memakai proxy Cloudflare)."
+if [ "$SSL" = 1 ]; then
+  step "Memasang sertifikat SSL Let's Encrypt untuk ${DOMAIN:-IP publik VPS}"
+  if [ -n "$DOMAIN" ]; then
+    PUBLIC_IP=$(curl -fsS4 --max-time 5 https://api.ipify.org 2>/dev/null || true)
+    DNS_IP=$(getent ahostsv4 "$DOMAIN" 2>/dev/null | awk 'NR==1 {print $1}')
+    if [ -n "$PUBLIC_IP" ] && [ -n "$DNS_IP" ] && [ "$PUBLIC_IP" != "$DNS_IP" ]; then
+      warn "DNS $DOMAIN mengarah ke $DNS_IP, sedangkan IP VPS ini $PUBLIC_IP (abaikan bila memakai proxy Cloudflare)."
+    fi
   fi
-  CERT_ARGS=(--nginx -d "$DOMAIN" --non-interactive --agree-tos --redirect --keep-until-expiring)
-  if [ -n "$EMAIL" ]; then CERT_ARGS+=(-m "$EMAIL"); else CERT_ARGS+=(--register-unsafely-without-email); fi
-  if certbot "${CERT_ARGS[@]}" >/tmp/itinv-certbot.log 2>&1; then
-    SCHEME=https; write_env; systemctl restart itinv
-    ok "HTTPS aktif, perpanjangan otomatis lewat certbot.timer"
+  /usr/local/sbin/itinv-domain "${DOMAIN:-ip}" ${EMAIL:+"$EMAIL"} >/tmp/itinv-certbot.log 2>&1 || true
+  NEW_URL=$(envget APP_URL)
+  if [[ "$NEW_URL" == https://* ]]; then
+    SCHEME=https; HOST=${NEW_URL#https://}
+    if [ -n "$DOMAIN" ]; then ok "HTTPS aktif, diperpanjang otomatis (itinv-certbot.timer)"
+    else ok "HTTPS aktif untuk IP $HOST (sertifikat ±6 hari, diperpanjang otomatis tiap 6 jam lewat itinv-certbot.timer)"; fi
   else
     warn "sertifikat gagal dipasang (lihat /tmp/itinv-certbot.log). Situs tetap jalan lewat HTTP."
-    warn "Setelah DNS benar, jalankan installer lagi atau: sudo certbot --nginx -d $DOMAIN --redirect"
+    warn "Setelah ${DOMAIN:+DNS }benar, ulangi: sudo itinv-domain ${DOMAIN:-ip}${EMAIL:+ $EMAIL}"
   fi
 fi
 
@@ -327,6 +348,6 @@ if [ "$SETUP_DONE" != 1 ]; then
 fi
 echo "  Perbarui    : sudo itinv-update"
 echo "  Backup      : sudo itinv-backup   (otomatis tiap hari 23.00, $BACKUP_DIR); pulihkan: sudo itinv-restore FILE"
-echo "  Domain/SSL  : sudo itinv-domain it.sekolah.sch.id email@sekolah.sch.id"
+echo "  Domain/SSL  : sudo itinv-domain it.sekolah.sch.id   (atau: sudo itinv-domain ip; cek: sudo itinv-domain --status)"
 echo "  Lupa PIN    : sudo itinv-reset-pin"
 echo "  Log         : journalctl -u itinv -f"

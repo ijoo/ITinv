@@ -1,0 +1,8 @@
+[Unit]
+Description=Perpanjang sertifikat SSL ITinv (Let's Encrypt) bila perlu
+After=network-online.target nginx.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/itinv-domain --renew

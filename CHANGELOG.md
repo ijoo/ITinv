@@ -3,6 +3,19 @@
 Setiap perubahan menaikkan versi di `package.json` (SemVer: perbaikan = patch, fitur = minor, perubahan
 yang perlu langkah manual = major) dan diberi tag git `vX.Y.Z`. Versi tampil di topbar admin dan `/api/health`.
 
+## 2.5.0 — 2026-12-17
+- **SSL untuk alamat IP**: `sudo itinv-domain ip` (IP publik dideteksi) atau `sudo itinv-domain 203.0.113.10`.
+  Let's Encrypt memberi sertifikat IP berumur ±6 hari (profil `shortlived`); diperpanjang otomatis.
+  Domain + IP dalam satu sertifikat: `itinv-domain DOMAIN --with-ip`. Cek: `itinv-domain --status`.
+- **Certbot terbaru** (pip, `/opt/certbot`, ≥ 5.4) menggantikan certbot apt (Debian 13: 4.0, belum bisa IP).
+  Dipasang oleh installer dan diperbarui di setiap `itinv-update`.
+- Sertifikat kini diminta lewat webroot (`/var/www/itinv-acme`) dengan nama tetap `itinv`, dan konfigurasi HTTPS
+  nginx dari template `deploy/nginx-ssl.conf` (HTTP → HTTPS, HSTS, HTTP/2 bila nginx ≥ 1.25).
+- Perpanjangan dicek tiap 6 jam (`itinv-certbot.timer`). Gagal / kurang dari 24 jam / kedaluwarsa dicatat di
+  Pengaturan > Log (sumber baru: SSL).
+- Installer tanpa `--domain` kini juga memasang SSL untuk IP publik VPS.
+- Dashboard > Layanan: baris **Sertifikat SSL** (Aktif / Segera habis / Kedaluwarsa, berlaku sampai kapan).
+
 ## 2.4.4 — 2026-12-17
 - Info server di Dashboard disederhanakan menjadi tiga kotak: **CPU** (CPU, RAM, swap bila ada, dan disk di bawah RAM,
   plus ukuran database & backup lokal), **Layanan**, dan **Backup**.

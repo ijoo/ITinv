@@ -21,6 +21,7 @@ export const LOG_SOURCES: Record<string, string> = {
   import: 'Impor',
   bulk: 'Hapus massal',
   update: 'Update',
+  ssl: 'SSL',
   system: 'Server',
 };
 

@@ -24,3 +24,17 @@ if [ "$NEW_TIMER" != "$(cat /etc/systemd/system/itinv-backup.timer 2>/dev/null)"
   systemctl is-enabled --quiet itinv-backup.timer 2>/dev/null && systemctl restart itinv-backup.timer
   echo "    timer backup: 23.00 ${TZV:-Asia/Jakarta}"
 fi
+
+# 2.5.0: Certbot terbaru (pip, /opt/certbot; mendukung sertifikat untuk alamat IP) menggantikan certbot apt,
+# perpanjangan lewat itinv-certbot.timer (tiap 6 jam), folder webroot validasi Let's Encrypt.
+install -d -m 0755 /var/www/itinv-acme
+bash "$REL/deploy/certbot-install.sh" --upgrade || echo "    PERINGATAN: certbot terbaru gagal dipasang (lanjut)"
+if ! cmp -s "$REL/deploy/itinv-certbot.timer" /etc/systemd/system/itinv-certbot.timer \
+  || ! cmp -s "$REL/deploy/itinv-certbot.service" /etc/systemd/system/itinv-certbot.service; then
+  install -m 0644 "$REL/deploy/itinv-certbot.service" /etc/systemd/system/itinv-certbot.service
+  install -m 0644 "$REL/deploy/itinv-certbot.timer" /etc/systemd/system/itinv-certbot.timer
+  systemctl daemon-reload
+  systemctl enable --now itinv-certbot.timer >/dev/null 2>&1
+  systemctl restart itinv-certbot.timer
+  echo "    timer perpanjangan SSL: tiap 6 jam"
+fi

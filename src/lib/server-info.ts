@@ -2,7 +2,9 @@
 // Semua pembacaan bersifat "best effort": bila satu sumber gagal, bagian itu kosong, Dashboard tetap tampil.
 import { execFile } from 'node:child_process';
 import { readFileSync, statSync, statfsSync } from 'node:fs';
+import { isIP } from 'node:net';
 import os from 'node:os';
+import tls from 'node:tls';
 import { promisify } from 'node:util';
 import { backupDir, listBackups, type BackupFile } from '@/lib/backup';
 import { driveState, type DriveState } from '@/lib/drive';
@@ -11,8 +13,9 @@ import { value } from '@/lib/db';
 const run = promisify(execFile);
 
 export type Usage = { label: string; total: number; used: number; pct: number };
-export type ServiceState = 'running' | 'off' | 'failed' | 'missing';
-export type Service = { label: string; unit: string; state: ServiceState; detail: string };
+export type ServiceState = 'running' | 'off' | 'failed' | 'missing' | 'active' | 'expiring' | 'expired';
+/** detail: ISO waktu mulai (running) atau keterangan; until: masa berlaku sertifikat (ISO). */
+export type Service = { label: string; unit: string; state: ServiceState; detail: string; until?: string };
 export type ServerInfo = {
   hostname: string;
   os: string;
@@ -56,6 +59,32 @@ async function cpuUsage(ms = 500): Promise<number | null> {
   const b = cpuTick();
   return a && b && b.total > a.total
     ? Math.max(0, Math.min(100, Math.round((1 - (b.idle - a.idle) / (b.total - a.total)) * 100))) : null;
+}
+
+/** Sertifikat SSL yang benar-benar dipakai nginx (dibaca lewat koneksi TLS ke port 443), bila APP_URL https. */
+function sslCert(): Promise<Service | null> {
+  let host = '';
+  try {
+    const u = new URL(process.env.APP_URL || '');
+    if (u.protocol !== 'https:') return Promise.resolve(null);
+    host = u.hostname;
+  } catch {
+    return Promise.resolve(null);
+  }
+  const base = { label: 'Sertifikat SSL', unit: host };
+  return new Promise((resolve) => {
+    const done = (v: Service) => { sock.destroy(); resolve(v); };
+    const sock = tls.connect({ host: '127.0.0.1', port: 443, servername: isIP(host) ? undefined : host, rejectUnauthorized: false, timeout: 3000 }, () => {
+      const c = sock.getPeerCertificate();
+      const from = Date.parse(c?.valid_from ?? ''), to = Date.parse(c?.valid_to ?? '');
+      if (!to) return done({ ...base, state: 'failed', detail: 'tidak terbaca' });
+      const left = to - Date.now();
+      const state: ServiceState = left <= 0 ? 'expired' : from && left < (to - from) / 6 ? 'expiring' : 'active';
+      done({ ...base, state, detail: '', until: new Date(to).toISOString() });
+    });
+    sock.on('timeout', () => done({ ...base, state: 'failed', detail: 'port 443 tidak merespons' }));
+    sock.on('error', (e) => done({ ...base, state: 'failed', detail: e.message }));
+  });
 }
 
 function memInfo(): { ram: Usage | null; swap: Usage | null } {
@@ -152,15 +181,16 @@ export async function serverInfo(): Promise<ServerInfo> {
     ['Web server (nginx)', 'nginx.service'],
     ['Database (PostgreSQL)', pgUnit],
     ['Jadwal backup harian', 'itinv-backup.timer'],
-    ['Perpanjang SSL otomatis', 'certbot.timer'],
+    ['Perpanjang SSL otomatis', 'itinv-certbot.timer'],
     ['Firewall (ufw)', 'ufw.service'],
   ];
   const props = ['LoadState', 'ActiveState', 'SubState', 'ActiveEnterTimestamp', 'Result'];
-  const [show, timer, cpuPct, dbSize] = await Promise.all([
+  const [show, timer, cpuPct, dbSize, ssl] = await Promise.all([
     systemdShow([...wanted.map((w) => w[1]), 'itinv-backup.service'], props),
     backupTimer(),
     cpuUsage(),
     value<string>('SELECT pg_database_size(current_database())::text').then((v) => (v === null ? null : Number(v))).catch(() => null),
+    sslCert(),
   ]);
 
   const services: Service[] = [];
@@ -179,13 +209,15 @@ export async function serverInfo(): Promise<ServerInfo> {
       continue;
     }
     if (p.LoadState === 'not-found') {
-      if (unit === 'certbot.timer') continue; // belum pakai domain + SSL
+      if (unit === 'itinv-certbot.timer') continue; // versi lama, belum dipasang
       services.push({ label, unit, state: 'missing', detail: 'tidak terpasang' });
       continue;
     }
     const state: ServiceState = p.ActiveState === 'active' ? 'running' : p.ActiveState === 'failed' ? 'failed' : 'off';
     services.push({ label, unit, state, detail: state === 'running' ? unixTime(p.ActiveEnterTimestamp) : p.SubState || p.ActiveState });
   }
+
+  if (ssl) services.push(ssl);
 
   const files = listBackups();
   const svc = show.get('itinv-backup.service');

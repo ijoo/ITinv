@@ -16,7 +16,7 @@ export default async function Dashboard() {
   const [s, repairCounts, problems, server] = await Promise.all([
     inventoryStats(), repairsOpenCounts(), pin ? logProblems(7) : Promise.resolve({ error: 0, warning: 0 }), serverInfo(),
   ]);
-  const down = server.services.filter((x) => x.state !== 'running');
+  const down = server.services.filter((x) => x.state !== 'running' && x.state !== 'active');
   const cards: [string, Card[]][] = [
     ['Sedang diperbaiki', (Object.keys(REPAIR_GROUPS) as RepairGroup[]).map((k) => [REPAIR_GROUPS[k][0], repairCounts[k], 'ri-tools-line', REPAIR_GROUPS[k][2]])],
   ];
@@ -49,7 +49,7 @@ export default async function Dashboard() {
       {down.length ? (
         <div className="alert alert-danger d-flex align-items-center gap-2" role="alert">
           <i className="ri-server-line fs-5" />
-          <div className="me-auto">Layanan server tidak berjalan: <strong>{down.map((x) => x.label).join(', ')}</strong>. Lihat bagian Server.</div>
+          <div className="me-auto">Layanan server perlu dicek: <strong>{down.map((x) => x.label).join(', ')}</strong>. Lihat bagian Server.</div>
         </div>
       ) : null}
       {(Object.keys(HOLDERS) as HolderType[]).map((type) => {

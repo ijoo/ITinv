@@ -1,0 +1,10 @@
+[Unit]
+Description=Cek perpanjangan sertifikat SSL ITinv tiap 6 jam (sertifikat IP hanya berlaku ±6 hari)
+
+[Timer]
+OnCalendar=*-*-* 00/6:00:00
+RandomizedDelaySec=45min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

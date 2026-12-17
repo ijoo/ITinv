@@ -15,7 +15,7 @@ baru dengan satu perintah. Fiturnya sama dengan versi lama:
 ## Pasang di VPS baru
 
 Kebutuhan: VPS **Debian 12/13** atau **Ubuntu 22.04/24.04**, RAM ≥ 1 GB (swap dibuat otomatis bila < 2 GB),
-akses root. Untuk HTTPS: domain yang DNS A record-nya sudah mengarah ke IP VPS.
+akses root. HTTPS tersedia untuk domain (DNS A record mengarah ke IP VPS) maupun langsung untuk IP publik VPS.
 
 ```bash
 # dari repo git
@@ -26,11 +26,26 @@ curl -fsSL https://raw.githubusercontent.com/ijoo/ITinv/main/install.sh | \
 sudo bash install.sh --domain it.sekolah.sch.id --email it@sekolah.sch.id
 ```
 
-Installer memasang semua yang dibutuhkan: nginx, PostgreSQL, Node.js 24 LTS (NodeSource), Certbot, ufw
+Installer memasang semua yang dibutuhkan: nginx, PostgreSQL, Node.js 24 LTS (NodeSource), Certbot terbaru (pip, `/opt/certbot`), ufw
 (SSH + 80 + 443), membuat user sistem `itinv`, database dengan password acak, `/etc/itinv/env`, build aplikasi,
 service systemd `itinv`, sertifikat Let's Encrypt (perpanjangan otomatis), dan backup harian 23.00.
 Aman dijalankan ulang. Opsi lain: `--restore FILE.dump` (pulihkan data, lihat di bawah), `--no-ssl`, `--no-firewall`, `--timezone`, `--port`, `--branch`, `--source`, `-y`
-(lihat `bash install.sh --help`). Tanpa `--domain`, situs dibuka lewat `http://IP-VPS`.
+(lihat `bash install.sh --help`). Tanpa `--domain`, situs dibuka lewat `https://IP-VPS` (sertifikat Let's Encrypt
+untuk alamat IP).
+
+### SSL untuk domain atau alamat IP
+
+| | Domain | Alamat IP |
+|---|---|---|
+| Perintah | `sudo itinv-domain it.sekolah.sch.id [EMAIL]` | `sudo itinv-domain ip [EMAIL]` (IP publik dideteksi) atau `sudo itinv-domain 203.0.113.10` |
+| Masa berlaku | ±90 hari | ±6 hari (profil `shortlived`, aturan Let's Encrypt) |
+| Login Google | bisa | tidak bisa (Google menolak IP sebagai redirect URI); login PIN tetap bisa |
+
+Keduanya sekaligus dalam satu sertifikat: `sudo itinv-domain it.sekolah.sch.id --with-ip`. Tanpa SSL: `--no-ssl`.
+Certbot dari apt terlalu lama untuk sertifikat IP (butuh ≥ 5.4), jadi installer dan setiap `itinv-update` memasang
+Certbot terbaru lewat pip. Perpanjangan dicek tiap 6 jam oleh `itinv-certbot.timer`; gagal atau hampir kedaluwarsa
+tercatat di Pengaturan > Log (sumber SSL) dan masa berlaku tampil di Dashboard. Cek: `sudo itinv-domain --status`.
+Syarat: port 80 terbuka dari internet (validasi HTTP-01), dan untuk IP: IP publik yang tetap.
 
 Di akhir instalasi tercetak alamat **`/setup`** dan **token setup**. Buka alamat itu, masukkan token, lalu isi:
 identitas sekolah dan PIN admin (6 digit). Jenjang bawaan dibuat otomatis; login Google, admin email, jenjang,
@@ -46,7 +61,7 @@ Halaman setup tertutup setelah disimpan. Token bisa dilihat lagi: `sudo grep SET
 | `sudo itinv-update --source /path/ITinv` | Perbarui dari folder lokal (tanpa git) |
 | `sudo itinv-backup` | Backup database sekarang (`/var/backups/itinv`, disimpan 30 hari) |
 | `sudo itinv-restore FILE.dump` | Pulihkan database dari backup (kondisi sekarang dibackup dulu; migrasi otomatis) |
-| `sudo itinv-domain DOMAIN [EMAIL]` | Pasang / ganti domain + SSL |
+| `sudo itinv-domain DOMAIN\|ip [EMAIL]` | Pasang / ganti alamat (domain atau IP) + SSL; `--status` untuk cek sertifikat |
 | `sudo itinv-reset-pin` | Atur ulang PIN admin bila lupa |
 | `journalctl -u itinv -f` | Log proses aplikasi (lebih rinci; ringkasannya ada di Pengaturan > Log) |
 | `systemctl status itinv` | Status service |
