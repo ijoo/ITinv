@@ -19,6 +19,8 @@ export type ServerInfo = {
   uptime: number;
   load: number[];
   cpus: number;
+  cpuModel: string;
+  cpuPct: number | null; // pemakaian CPU semua core, diukur ±0,5 detik
   ram: Usage | null;
   swap: Usage | null;
   disks: Usage[];
@@ -38,6 +40,22 @@ export type ServerInfo = {
 
 function usage(label: string, total: number, used: number): Usage {
   return { label, total, used, pct: total > 0 ? Math.round((used / total) * 100) : 0 };
+}
+
+/** Pemakaian CPU total (%) dari dua cuplikan /proc/stat berjarak `ms`. */
+async function cpuUsage(ms = 500): Promise<number | null> {
+  const read = () => {
+    const f = readText('/proc/stat').split('\n')[0].trim().split(/\s+/).slice(1).map(Number);
+    if (f.length < 4) return null;
+    const idle = f[3] + (f[4] || 0); // idle + iowait
+    return { idle, total: f.reduce((a, b) => a + b, 0) };
+  };
+  const a = read();
+  if (!a) return null;
+  await new Promise((r) => setTimeout(r, ms));
+  const b = read();
+  if (!b || b.total <= a.total) return null;
+  return Math.max(0, Math.min(100, Math.round((1 - (b.idle - a.idle) / (b.total - a.total)) * 100)));
 }
 
 function memInfo(): { ram: Usage | null; swap: Usage | null } {
@@ -138,9 +156,10 @@ export async function serverInfo(): Promise<ServerInfo> {
     ['Firewall (ufw)', 'ufw.service'],
   ];
   const props = ['LoadState', 'ActiveState', 'SubState', 'ActiveEnterTimestamp', 'Result'];
-  const [show, timer, dbSize] = await Promise.all([
+  const [show, timer, cpuPct, dbSize] = await Promise.all([
     systemdShow([...wanted.map((w) => w[1]), 'itinv-backup.service'], props),
     backupTimer(),
+    cpuUsage(),
     value<string>('SELECT pg_database_size(current_database())::text').then((v) => (v === null ? null : Number(v))).catch(() => null),
   ]);
 
@@ -177,6 +196,8 @@ export async function serverInfo(): Promise<ServerInfo> {
     uptime: os.uptime(),
     load: os.loadavg(),
     cpus: os.cpus().length,
+    cpuModel: os.cpus()[0]?.model.replace(/\s+/g, ' ').trim() ?? '',
+    cpuPct,
     ram,
     swap,
     disks: disks(),

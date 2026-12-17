@@ -14,13 +14,13 @@ const STATE: Record<ServiceState, [string, string]> = {
   missing: ['Tidak terpasang', 'text-bg-secondary'],
 };
 
-function Bar({ u }: { u: Usage }) {
+function Bar({ u, text }: { u: Usage; text?: string }) {
   const color = u.pct >= 90 ? 'bg-danger' : u.pct >= 75 ? 'bg-warning' : 'bg-success';
   return (
     <div className="mb-3">
       <div className="d-flex justify-content-between small mb-1">
         <span className="fw-semibold">{u.label}</span>
-        <span className="text-secondary">{formatBytes(u.used)} / {formatBytes(u.total)} · <strong className="text-body">{u.pct}%</strong></span>
+        <span className="text-secondary">{text ?? `${formatBytes(u.used)} / ${formatBytes(u.total)}`} · <strong className="text-body">{u.pct}%</strong></span>
       </div>
       <div className="progress" role="progressbar" aria-label={u.label} aria-valuenow={u.pct} aria-valuemin={0} aria-valuemax={100} style={{ height: 8 }}>
         <div className={'progress-bar ' + color} style={{ width: u.pct + '%' }} />
@@ -42,17 +42,23 @@ export function ServerPanel({ info, admin }: { info: ServerInfo; admin: boolean 
       <div className="d-flex flex-wrap align-items-baseline gap-2 mb-2">
         <h2 className="h6 text-secondary mb-0">Server</h2>
         <span className="small text-secondary">
-          {info.hostname} · {info.os} · hidup {uptimeText(info.uptime)} · beban {info.load.map((x) => x.toFixed(2)).join(' / ')} ({info.cpus} CPU) · ITinv v{APP_VERSION}
+          {info.hostname} · {info.os} · hidup {uptimeText(info.uptime)} · ITinv v{APP_VERSION}
         </span>
       </div>
       <div className="row g-3 mb-3">
         <div className="col-md-6 col-xl-3">
           <div className="card h-100">
-            <div className="card-header"><i className="ri-cpu-line me-1" />Memori</div>
+            <div className="card-header"><i className="ri-cpu-line me-1" />CPU &amp; Memori</div>
             <div className="card-body">
+              {info.cpuPct === null ? <p className="text-secondary small">CPU: tidak terbaca.</p>
+                : <Bar u={{ label: 'CPU', total: 100, used: info.cpuPct, pct: info.cpuPct }} text={`${info.cpus} core`} />}
               {info.ram ? <Bar u={info.ram} /> : <p className="text-secondary small">Tidak terbaca.</p>}
               {info.swap ? <Bar u={info.swap} /> : <p className="small text-secondary mb-3">Swap: tidak ada.</p>}
-              <div className="small text-secondary">Dipakai aplikasi ITinv: {formatBytes(info.appRss)}</div>
+              <div className="small text-secondary">
+                Beban rata-rata (1 / 5 / 15 mnt): {info.load.map((x) => x.toFixed(2)).join(' / ')}
+                {info.cpuModel ? <div>{info.cpuModel}</div> : null}
+                <div>Dipakai aplikasi ITinv: {formatBytes(info.appRss)}</div>
+              </div>
             </div>
           </div>
         </div>

@@ -3,6 +3,10 @@
 Setiap perubahan menaikkan versi di `package.json` (SemVer: perbaikan = patch, fitur = minor, perubahan
 yang perlu langkah manual = major) dan diberi tag git `vX.Y.Z`. Versi tampil di topbar admin dan `/api/health`.
 
+## 2.4.2 — 2026-12-17
+- Info server di Dashboard menampilkan **pemakaian CPU** (%, semua core, diukur ±0,5 detik dari `/proc/stat`),
+  jumlah core, model CPU, dan beban rata-rata 1 / 5 / 15 menit. Kotak "Memori" menjadi "CPU & Memori".
+
 ## 2.4.1 — 2026-12-17
 - Bagian **Server** di Dashboard kini tampil juga untuk login Google (link Backup & Restore / Log tetap khusus PIN),
   dan dipindah ke baris paling atas.
