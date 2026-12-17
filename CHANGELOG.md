@@ -3,6 +3,18 @@
 Setiap perubahan menaikkan versi di `package.json` (SemVer: perbaikan = patch, fitur = minor, perubahan
 yang perlu langkah manual = major) dan diberi tag git `vX.Y.Z`. Versi tampil di topbar admin dan `/api/health`.
 
+## 2.8.0 — 2026-12-17
+- **Tampilan popup modern**: modal form, dialog konfirmasi (SweetAlert2), dan notifikasi didesain ulang. Sudut lebih
+  bulat, bayangan lembut, latar gelap bernuansa navy IPEKA, judul Outfit, footer modal berlatar terang, serta tombol
+  tutup berbentuk lingkaran.
+  - Dialog konfirmasi: ikon dalam lingkaran berwarna dan tombol selebar dialog (Batal di kiri). Untuk aksi hapus,
+    fokus awal ada di Batal.
+  - Notifikasi: kartu putih dengan ikon status dan tombol tutup; pesan gagal tampil lebih lama (6 detik).
+  - Animasi muncul halus, dimatikan bila perangkat meminta gerak minimal.
+- Konfirmasi di halaman SSL kini memakai dialog yang sama, bukan kotak `confirm` bawaan browser.
+- **Mudah dikembalikan**: Pengaturan > Identitas & SSL > *Tampilan popup* > **Klasik** mengembalikan tampilan
+  sebelum versi ini seketika. Semua gaya baru ada di `css/popup.css` dan `js/popup.js`, terpisah dari file lama.
+
 ## 2.7.1 — 2026-12-17
 Perbaikan dari review kode:
 - **Restore database tidak lagi bisa menjatuhkan aplikasi**: bila psql berhenti di tengah pemulihan (mis. backup

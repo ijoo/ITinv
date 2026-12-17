@@ -23,7 +23,7 @@ for (const [from, to] of Object.entries(files)) {
 }
 // Satu file per jenis halaman, supaya urutan muat pasti (Bootstrap dulu, lalu skrip situs).
 const bundles = {
-  'app.js': ['vendor/bootstrap/bootstrap.bundle.min.js', 'vendor/sweetalert2/sweetalert2.all.min.js', 'js/ipeka.js', 'js/inventory.js'],
+  'app.js': ['vendor/bootstrap/bootstrap.bundle.min.js', 'vendor/sweetalert2/sweetalert2.all.min.js', 'js/popup.js', 'js/ipeka.js', 'js/inventory.js'],
   'print.js': ['js/handover.js'],
 };
 for (const [name, parts] of Object.entries(bundles)) {

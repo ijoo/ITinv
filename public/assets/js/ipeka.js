@@ -6,6 +6,7 @@ window.Ipeka = (function () {
   var chartColors = ['#034EA2', '#FFCB05', '#2EA3DC', '#E96E24', '#102245'];
 
   function toast(message, type) {
+    if (window.IpekaPopup) { return window.IpekaPopup.toast(message, type); } // tampilan modern (js/popup.js)
     var box = document.querySelector('.ip-toasts');
     if (!box) {
       box = document.createElement('div');
@@ -161,7 +162,11 @@ window.Ipeka = (function () {
       });
     });
     document.querySelectorAll('form[data-confirm]').forEach(function (form) {
-      form.addEventListener('submit', function (e) { if (!window.confirm(form.dataset.confirm)) { e.preventDefault(); } });
+      form.addEventListener('submit', function (e) {
+        if (!window.IpekaPopup) { if (!window.confirm(form.dataset.confirm)) { e.preventDefault(); } return; }
+        e.preventDefault();
+        window.IpekaPopup.confirm(form.dataset.confirm).then(function (ok) { if (ok) { form.submit(); } });
+      });
     });
     var flash = document.querySelector('[data-flash]');
     if (flash) { toast(flash.dataset.flash, flash.dataset.flashType); }

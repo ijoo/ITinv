@@ -1,0 +1,221 @@
+/*
+ * Tampilan popup modern (v2.8.0): modal Bootstrap, dialog SweetAlert2, dan toast.
+ * Semua aturan hanya berlaku bila <html data-popup="modern">. Kembali ke tampilan lama: Pengaturan > Identitas & SSL >
+ * Tampilan popup > Klasik (tanpa update), atau hapus file ini + js/popup.js.
+ */
+
+html[data-popup="modern"] {
+  --ip-pop-radius: 16px;
+  --ip-pop-shadow: 0 24px 56px -16px rgba(16, 34, 69, .32), 0 6px 16px -4px rgba(16, 34, 69, .12);
+  --ip-pop-line: #E6EAF0;
+  --ip-pop-foot: #F6F8FB;
+  --ip-pop-ease: cubic-bezier(.16, 1, .3, 1);
+  --ip-pop-scrim: rgba(16, 34, 69, .48);
+}
+
+/* ------------------------------------------------------------------ latar gelap */
+html[data-popup="modern"] .modal-backdrop { --bs-backdrop-bg: #102245; --bs-backdrop-opacity: .48; }
+html[data-popup="modern"] .swal2-container.swal2-backdrop-show { background: var(--ip-pop-scrim); }
+
+/* ------------------------------------------------------------------ modal Bootstrap */
+html[data-popup="modern"] .modal-content {
+  --bs-modal-bg: #fff;
+  background: #fff;
+  border: 0;
+  border-radius: var(--ip-pop-radius);
+  box-shadow: var(--ip-pop-shadow);
+}
+html[data-popup="modern"] .modal-header {
+  border-bottom: 0;
+  padding: 1.375rem 1.5rem .375rem;
+  align-items: flex-start;
+}
+html[data-popup="modern"] .modal-title {
+  font-family: "Outfit", "Inter", sans-serif;
+  font-weight: 700;
+  font-size: 1.3rem;
+  line-height: 1.3;
+  color: var(--ip-navy);
+  text-wrap: balance;
+}
+html[data-popup="modern"] .modal-body { padding: .875rem 1.5rem 1.375rem; }
+html[data-popup="modern"] .modal-footer {
+  border-top: 1px solid var(--ip-pop-line);
+  background: var(--ip-pop-foot);
+  padding: .875rem 1.5rem;
+  gap: .5rem;
+  border-bottom-left-radius: var(--ip-pop-radius);
+  border-bottom-right-radius: var(--ip-pop-radius);
+}
+html[data-popup="modern"] .modal-footer > * { margin: 0; }
+html[data-popup="modern"] .modal-footer .btn-light { background: #fff; border-color: #D5DCE6; }
+html[data-popup="modern"] .modal-footer .btn-light:hover { background: #EEF2F7; border-color: #C3CCD9; }
+
+/* Tombol tutup: lingkaran halus, bukan tanda silang polos. */
+html[data-popup="modern"] .modal-header .btn-close {
+  width: 2.25rem; height: 2.25rem; padding: 0;
+  margin: -.375rem -.5rem 0 auto;
+  border-radius: 50%;
+  background-size: .7rem;
+  opacity: .55;
+  transition: background-color .15s, opacity .15s;
+}
+html[data-popup="modern"] .modal-header .btn-close:hover { opacity: .9; background-color: #EEF2F7; }
+html[data-popup="modern"] .modal-header .btn-close:focus-visible { opacity: 1; box-shadow: 0 0 0 .2rem rgba(3, 78, 162, .25); }
+
+/* Muncul: naik sedikit dan membesar dari 98%, berhenti lembut. */
+html[data-popup="modern"] .modal.fade .modal-dialog {
+  transform: translateY(14px) scale(.98);
+  opacity: 0;
+  transition: transform .32s var(--ip-pop-ease), opacity .2s ease-out;
+}
+html[data-popup="modern"] .modal.show .modal-dialog { transform: none; opacity: 1; }
+html[data-popup="modern"] .modal.modal-static .modal-dialog { transform: scale(1.015); }
+
+/* Layar kecil: modal layar penuh tetap tanpa sudut membulat. */
+@media (max-width: 767.98px) {
+  html[data-popup="modern"] .modal-fullscreen-md-down .modal-content,
+  html[data-popup="modern"] .modal-fullscreen-md-down .modal-footer { border-radius: 0; }
+  html[data-popup="modern"] .modal-header { padding: 1rem 1.125rem .25rem; }
+  html[data-popup="modern"] .modal-body { padding: .75rem 1.125rem 1.125rem; }
+  html[data-popup="modern"] .modal-footer { padding: .75rem 1.125rem; }
+}
+
+/* ------------------------------------------------------------------ dialog SweetAlert2 */
+html[data-popup="modern"] .ip-swal {
+  width: min(27rem, calc(100vw - 2rem));
+  padding: 1.75rem 1.5rem 1.5rem;
+  border-radius: var(--ip-pop-radius);
+  box-shadow: var(--ip-pop-shadow);
+  font-family: inherit;
+  color: var(--ip-text);
+  background: #fff;
+}
+html[data-popup="modern"] .ip-swal .swal2-icon {
+  width: 3.5rem; height: 3.5rem;
+  margin: 0 auto 1.125rem;
+  border: 0;
+  border-radius: 50%;
+  font-size: 1rem;
+}
+html[data-popup="modern"] .ip-swal .swal2-icon .swal2-icon-content { font-size: 1.75rem; line-height: 1; }
+html[data-popup="modern"] .ip-swal .swal2-icon.swal2-warning { background: #FDF0E3; color: #B4530F; }
+html[data-popup="modern"] .ip-swal .swal2-icon.swal2-error { background: #FBE9E7; color: #B42318; }
+html[data-popup="modern"] .ip-swal .swal2-icon.swal2-success { background: #E4F4EA; color: #15803D; }
+html[data-popup="modern"] .ip-swal .swal2-icon.swal2-info,
+html[data-popup="modern"] .ip-swal .swal2-icon.swal2-question { background: var(--ip-primary-surface); color: var(--ip-primary); }
+html[data-popup="modern"] .ip-swal .swal2-title {
+  padding: 0;
+  font-family: "Outfit", "Inter", sans-serif;
+  font-weight: 700;
+  font-size: 1.3rem;
+  line-height: 1.3;
+  color: var(--ip-navy);
+  text-wrap: balance;
+}
+html[data-popup="modern"] .ip-swal .swal2-html-container {
+  margin: .5rem 0 0;
+  padding: 0;
+  font-size: .95rem;
+  line-height: 1.55;
+  color: var(--ip-text-muted);
+  text-wrap: pretty;
+}
+html[data-popup="modern"] .ip-swal .swal2-input,
+html[data-popup="modern"] .ip-swal .swal2-select,
+html[data-popup="modern"] .ip-swal .swal2-textarea {
+  width: 100%;
+  max-width: none;
+  margin: 1.125rem 0 0;
+  height: auto;
+  font-size: 1rem;
+  box-shadow: none;
+}
+html[data-popup="modern"] .ip-swal .ip-swal-error {
+  margin: .625rem 0 0;
+  padding: .5rem .75rem;
+  border-radius: .5rem;
+  background: #FBE9E7;
+  color: #B42318;
+  font-size: .875rem;
+}
+html[data-popup="modern"] .ip-swal .ip-swal-error::before { display: none; }
+html[data-popup="modern"] .ip-swal .swal2-actions {
+  width: 100%;
+  margin: 1.5rem 0 0;
+  gap: .5rem;
+  flex-wrap: nowrap;
+}
+html[data-popup="modern"] .ip-swal .swal2-actions .btn { flex: 1 1 0; margin: 0; padding-block: .55rem; }
+html[data-popup="modern"] .ip-swal .swal2-actions .btn-light { background: #fff; border-color: #D5DCE6; }
+html[data-popup="modern"] .ip-swal .swal2-actions .btn-light:hover { background: #EEF2F7; border-color: #C3CCD9; }
+html[data-popup="modern"] .ip-swal .swal2-loader { border-color: var(--ip-primary) transparent; }
+
+@keyframes ip-swal-in {
+  from { opacity: 0; transform: translateY(12px) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ip-swal-out {
+  to { opacity: 0; transform: scale(.97); }
+}
+html[data-popup="modern"] .ip-swal-in { animation: ip-swal-in .32s var(--ip-pop-ease); }
+html[data-popup="modern"] .ip-swal-out { animation: ip-swal-out .14s ease-in forwards; }
+
+/* ------------------------------------------------------------------ toast */
+html[data-popup="modern"] .ip-toasts {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  width: min(23rem, calc(100vw - 2rem));
+}
+html[data-popup="modern"] .ip-toast {
+  --bs-toast-max-width: none;
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  width: 100%;
+  padding: .75rem .5rem .75rem .75rem;
+  background: #fff;
+  border: 1px solid var(--ip-pop-line);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px -12px rgba(16, 34, 69, .28), 0 2px 6px rgba(16, 34, 69, .06);
+  color: var(--ip-text);
+  font-size: .9rem;
+  transition: opacity .2s ease-out, transform .32s var(--ip-pop-ease);
+}
+html[data-popup="modern"] .ip-toast.showing { transform: translateY(-8px); }
+html[data-popup="modern"] .ip-toast-icon {
+  flex: none;
+  display: grid; place-items: center;
+  width: 2rem; height: 2rem;
+  border-radius: 50%;
+  font-size: 1.1rem;
+}
+html[data-popup="modern"] .ip-toast-success .ip-toast-icon { background: #E4F4EA; color: #15803D; }
+html[data-popup="modern"] .ip-toast-danger .ip-toast-icon { background: #FBE9E7; color: #B42318; }
+html[data-popup="modern"] .ip-toast-warning .ip-toast-icon { background: #FFF6D6; color: #8A6100; }
+html[data-popup="modern"] .ip-toast-info .ip-toast-icon { background: var(--ip-primary-surface); color: var(--ip-primary); }
+html[data-popup="modern"] .ip-toast-body { flex: 1; min-width: 0; padding-top: .3rem; line-height: 1.45; overflow-wrap: anywhere; }
+html[data-popup="modern"] .ip-toast-close {
+  flex: none;
+  display: grid; place-items: center;
+  width: 1.75rem; height: 1.75rem;
+  margin-top: .125rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ip-text-muted);
+  font-size: 1rem;
+}
+html[data-popup="modern"] .ip-toast-close:hover { background: #EEF2F7; color: var(--ip-text); }
+html[data-popup="modern"] .ip-toast-close:focus-visible { outline: 2px solid var(--ip-primary); outline-offset: 1px; }
+
+@media (max-width: 575.98px) {
+  html[data-popup="modern"] .ip-toasts { left: 1rem; right: 1rem; top: .75rem; width: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-popup="modern"] .modal.fade .modal-dialog,
+  html[data-popup="modern"] .ip-toast { transition: opacity .15s linear; transform: none; }
+}

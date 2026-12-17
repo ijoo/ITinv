@@ -127,6 +127,12 @@ berikutnya. Untuk memulihkan: unduh file dari Drive, lalu unggah di kotak Restor
 3. Isi Client ID, Client Secret, dan domain email di **Pengaturan > Login Google** (login PIN), lalu daftarkan
    email di **Pengaturan > Admin Email**.
 
+## Tampilan popup
+
+Form, konfirmasi, dan notifikasi memakai gaya modern (`public/assets/css/popup.css` + `public/assets/js/popup.js`).
+Untuk kembali ke tampilan lama tanpa update: **Pengaturan > Identitas & SSL > Tampilan popup > Klasik**.
+Untuk membuang fiturnya sama sekali: `sudo itinv-update --ref v2.7.1`.
+
 ## Impor data dari versi PHP lama
 
 Versi baru dimulai dari database kosong. Ekspor dari versi lama (Pengaturan > Impor / Ekspor) lalu impor di sini

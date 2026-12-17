@@ -2,7 +2,7 @@
 // situs (domain / IP) dengan sertifikat SSL Let's Encrypt dan perpanjangan otomatisnya. Perubahan alamat/SSL
 // dijalankan di server oleh itinv-domain (root) lewat itinv-ssl.path; lihat src/lib/ssl.ts.
 import { requireStaff } from '@/lib/auth';
-import { identity, settings } from '@/lib/settings';
+import { POPUP_STYLES, identity, settings } from '@/lib/settings';
 import { SSL_ACTION_LABEL, sslInfo, sslJob } from '@/lib/ssl';
 import { AdminPage, Csrf } from '@/components/ui';
 
@@ -14,7 +14,7 @@ const isIpv4 = (s: string) => /^\d{1,3}(\.\d{1,3}){3}$/.test(s);
 export default async function IdentityPage() {
   const session = await requireStaff('/admin/identity');
   const [id, info, saved] = await Promise.all([
-    identity(), sslInfo(), settings(['ssl_domain', 'ssl_ip', 'ssl_email', 'ssl_primary', 'ssl_enabled']),
+    identity(), sslInfo(), settings(['ssl_domain', 'ssl_ip', 'ssl_email', 'ssl_primary', 'ssl_enabled', 'ui_popup']),
   ]);
   const job = sslJob();
   const busy = job?.state === 'queued' || job?.state === 'running';
@@ -56,6 +56,13 @@ export default async function IdentityPage() {
                   <label className="form-label" htmlFor="id-loc">Kota / lokasi</label>
                   <input className="form-control" id="id-loc" name="school_location" maxLength={60} defaultValue={id.location} />
                   <div className="form-text">Dipakai di tanda tangan form, mis. &quot;BSD, 15 November 2026&quot;.</div>
+                </div>
+                <div className="mb-3">
+                  <label className="form-label" htmlFor="id-popup">Tampilan popup</label>
+                  <select className="form-select" id="id-popup" name="ui_popup" defaultValue={POPUP_STYLES[saved.ui_popup ?? ''] ? saved.ui_popup! : 'modern'}>
+                    {Object.entries(POPUP_STYLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  </select>
+                  <div className="form-text">Gaya jendela form, konfirmasi, dan notifikasi. Pilih Klasik untuk kembali ke tampilan sebelum v2.8.0.</div>
                 </div>
                 <button className="btn btn-primary" type="submit">Simpan</button>
               </form>

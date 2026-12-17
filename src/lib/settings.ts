@@ -32,6 +32,14 @@ export async function identity(): Promise<Identity> {
   };
 }
 
+/** Gaya popup (modal, konfirmasi, toast). 'modern' = css/popup.css + js/popup.js; 'classic' = tampilan sebelum v2.8.0. */
+export const POPUP_STYLES: Record<string, string> = { modern: 'Modern', classic: 'Klasik' };
+
+export async function popupStyle(): Promise<string> {
+  const v = await setting('ui_popup');
+  return v && Object.hasOwn(POPUP_STYLES, v) ? v : 'modern';
+}
+
 export async function setupDone(): Promise<boolean> {
   return (await setting('setup_done')) === '1';
 }

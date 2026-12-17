@@ -3,14 +3,15 @@
 import Script from 'next/script';
 import { HeadLinks } from '@/components/head';
 import { getSession } from '@/lib/auth';
+import { popupStyle } from '@/lib/settings';
 import { asset } from '@/lib/page';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const session = await getSession();
+  const [session, popup] = await Promise.all([getSession(), popupStyle().catch(() => 'classic')]);
   return (
-    <html lang="id" className="ip-admin-page">
+    <html lang="id" className="ip-admin-page" data-popup={popup}>
       <head>
         <HeadLinks csrf={session?.csrf} />
       </head>
