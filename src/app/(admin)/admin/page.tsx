@@ -16,7 +16,7 @@ export default async function Dashboard() {
   const [s, repairCounts, problems, server] = await Promise.all([
     inventoryStats(), repairsOpenCounts(), pin ? logProblems(7) : Promise.resolve({ error: 0, warning: 0 }), serverInfo(),
   ]);
-  const down = server.services.filter((x) => x.state !== 'running' && x.state !== 'active');
+  const down = server.services.filter((x) => x.state !== 'running' && x.state !== 'active' && !x.optional);
   const cards: [string, Card[]][] = [
     ['Sedang diperbaiki', (Object.keys(REPAIR_GROUPS) as RepairGroup[]).map((k) => [REPAIR_GROUPS[k][0], repairCounts[k], 'ri-tools-line', REPAIR_GROUPS[k][2]])],
   ];

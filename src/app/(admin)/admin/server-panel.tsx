@@ -79,7 +79,7 @@ export function ServerPanel({ info, admin }: { info: ServerInfo; admin: boolean 
                       : x.state === 'running' && x.detail ? <div className="small text-secondary">sejak {fmt.format(new Date(x.detail))}</div>
                       : x.state !== 'running' && x.detail ? <div className="small text-secondary">{x.unit}: {x.detail}</div> : null}
                   </span>
-                  <span className={'badge ' + STATE[x.state][1]}>{STATE[x.state][0]}</span>
+                  <span className={'badge ' + (x.optional ? 'text-bg-secondary' : STATE[x.state][1])}>{STATE[x.state][0]}</span>
                 </li>
               ))}
             </ul>

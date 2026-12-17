@@ -6,7 +6,7 @@ import { actor } from './ctx';
 import { HOLDERS, ITEM_STATUS } from './config';
 import { importType, importTypes } from './csv';
 import { assignmentDelete, itemStatusLabel, type Row } from './inventory';
-import { InventoryError, addDays, clean, fmtDate, int, isDate, likeWords, now, str } from './util';
+import { InventoryError, addDays, clean, fmtDate, int, isDate, likeWords, now, own, str } from './util';
 
 const BULK_SAMPLE = 20;
 const BULK_SKIP_SAMPLE = 50;
@@ -74,7 +74,7 @@ async function bulkRows(target: string, f: BulkFilter): Promise<[number, string,
     where.push('x.category = ?');
     params.push(t.cat);
     where.push(likeWords(['x.label', 'x.serial', 'x.brand', 'x.model', 'x.room'], f.q, params));
-    if (ITEM_STATUS[f.status]) { where.push('x.status = ?'); params.push(f.status); }
+    if (own(ITEM_STATUS, f.status)) { where.push('x.status = ?'); params.push(f.status); }
   } else if (t.kind === 'models') {
     from = 'FROM item_models x';
     label = "TRIM(x.brand::text || ' ' || x.model::text) || CASE WHEN x.year IS NOT NULL THEN ' (' || x.year || ')' ELSE '' END";

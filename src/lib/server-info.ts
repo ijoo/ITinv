@@ -15,7 +15,8 @@ const run = promisify(execFile);
 export type Usage = { label: string; total: number; used: number; pct: number };
 export type ServiceState = 'running' | 'off' | 'failed' | 'missing' | 'active' | 'expiring' | 'expired';
 /** detail: ISO waktu mulai (running) atau keterangan; until: masa berlaku sertifikat (ISO). */
-export type Service = { label: string; unit: string; state: ServiceState; detail: string; until?: string };
+/** optional: boleh mati tanpa peringatan (mis. perpanjangan SSL saat situs belum memakai HTTPS). */
+export type Service = { label: string; unit: string; state: ServiceState; detail: string; until?: string; optional?: boolean };
 export type ServerInfo = {
   hostname: string;
   os: string;
@@ -214,6 +215,10 @@ export async function serverInfo(): Promise<ServerInfo> {
       continue;
     }
     const state: ServiceState = p.ActiveState === 'active' ? 'running' : p.ActiveState === 'failed' ? 'failed' : 'off';
+    if (unit === 'itinv-certbot.timer' && state === 'off' && !(process.env.APP_URL || '').startsWith('https://')) {
+      services.push({ label, unit, state, detail: 'tidak dipakai (situs belum HTTPS)', optional: true });
+      continue;
+    }
     services.push({ label, unit, state, detail: state === 'running' ? unixTime(p.ActiveEnterTimestamp) : p.SubState || p.ActiveState });
   }
 

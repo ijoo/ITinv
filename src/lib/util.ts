@@ -22,6 +22,11 @@ export function thisYear(): number {
   return Number(today().slice(0, 4));
 }
 
+/** Kunci milik objek itu sendiri (bukan warisan seperti "constructor" / "__proto__"); untuk memvalidasi input. */
+export function own(obj: object, key: unknown): boolean {
+  return typeof key === 'string' && Object.hasOwn(obj, key);
+}
+
 export function str(v: unknown): string {
   return v === null || v === undefined ? '' : String(v);
 }

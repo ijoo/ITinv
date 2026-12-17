@@ -114,7 +114,9 @@ fi
 
 if [ "$BACKUP" = 1 ] && [ -x /usr/local/sbin/itinv-backup ]; then
   step "Backup database sebelum update"
-  BACKUP_FILE=$(/usr/local/sbin/itinv-backup | tail -1 | cut -d' ' -f1)
+  BACKUP_OUT=$(/usr/local/sbin/itinv-backup 2>&1) \
+    || die "backup database gagal, update dibatalkan (versi sekarang tidak diubah): $(echo "$BACKUP_OUT" | tail -3)"
+  BACKUP_FILE=$(echo "$BACKUP_OUT" | tail -1 | cut -d' ' -f1)
   ok "$BACKUP_FILE"
 fi
 

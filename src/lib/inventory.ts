@@ -10,7 +10,7 @@ import {
 } from './config';
 import {
   InventoryError, clean, cleanCode, cleanCohort, cleanDate, cleanEmail, cleanGb, cleanLines, cleanRequired, cleanYear,
-  fmtDate, int, isDate, len, likePrefix, likeWords, nameCase, now, specText, str, today,
+  fmtDate, int, isDate, len, likePrefix, likeWords, nameCase, now, own, specText, str, today,
 } from './util';
 
 export type Row = Record<string, any>;
@@ -134,7 +134,7 @@ export async function personSave(type: string, id: number, input: Row): Promise<
       name: nameCase(cleanRequired(inp.name, 100, 'Nama lengkap')),
       [h.code]: cleanCode(inp[h.code], 30, h.code_label),
       email: cleanEmail(inp.email),
-      status: h.status[inp.status ?? ''] ? inp.status : 'active',
+      status: own(h.status, inp.status) ? inp.status : 'active',
       note: clean(inp.note, 300),
     };
     if (type === 'student') {
@@ -577,7 +577,7 @@ export async function itemDelete(cat: string, id: number): Promise<void> {
 export function itemsFrom(cat: string, f: Filters, params: unknown[]): string {
   params.push(cat);
   const where = ['i.category = ?', likeWords(['i.label', 'i.serial', 'i.brand', 'i.model', 'i.processor', 'i.room', 't.name', 's.name'], str(f.q), params)];
-  if (ITEM_STATUS[str(f.status)]) {
+  if (own(ITEM_STATUS, str(f.status))) {
     where.push('i.status = ?');
     params.push(f.status);
   } else if (f.status === 'problem') {
@@ -846,7 +846,7 @@ export function assignmentsFrom(cat: string, f: Filters, params: unknown[]): str
     where.push('t.level_id = ?');
     params.push(int(f.level));
   }
-  if (h.status[str(f.hstatus)]) {
+  if (own(h.status, str(f.hstatus))) {
     where.push('COALESCE(t.status, s.status) = ?');
     params.push(f.hstatus);
   }
@@ -905,10 +905,6 @@ export async function assignmentsByIds(idsIn: unknown[]): Promise<Row[]> {
 /** Riwayat satu barang atau satu orang, terbaru di atas. */
 export async function history(col: string, id: number): Promise<Row[]> {
   return all(`SELECT ${ASSIGN_COLUMNS} ${ASSIGN_JOIN} WHERE a.${assignColumn(col)} = ? ORDER BY a.assigned_at DESC, a.id DESC`, [id]);
-}
-
-export async function recentAssignments(limit = 10): Promise<Row[]> {
-  return all(`SELECT ${ASSIGN_COLUMNS} ${ASSIGN_JOIN} ORDER BY a.created_at DESC, a.id DESC LIMIT ${limit}`);
 }
 
 export async function inventoryStats() {

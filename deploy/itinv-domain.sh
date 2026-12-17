@@ -107,15 +107,15 @@ dom = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])
 ip4 = re.compile(r"^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$")
 def ok_host(h):
     if not isinstance(h, str) or len(h) > 253: return False
-    m = ip4.match(h)
+    m = ip4.fullmatch(h)
     if m: return all(int(x) <= 255 for x in m.groups())
-    return bool(dom.match(h))
+    return bool(dom.fullmatch(h))
 if act == "apply":
     hosts = r.get("hosts")
     email = r.get("email") or ""
     if not isinstance(hosts, list) or not 1 <= len(hosts) <= 5 or not all(ok_host(h) for h in hosts):
         print("invalid"); print(rid); print("Alamat tidak valid."); sys.exit()
-    if email and not (isinstance(email, str) and len(email) <= 120 and re.match(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$", email)):
+    if email and not (isinstance(email, str) and len(email) <= 120 and re.fullmatch(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", email)):
         print("invalid"); print(rid); print("Email tidak valid."); sys.exit()
     print("apply"); print(rid)
     for h in hosts: print(h)
@@ -236,7 +236,10 @@ grep -q "live/$CERT/" "$SITE" 2>/dev/null && [ -f "$LIVE/fullchain.pem" ] && HAD
 RC=0
 SCHEME=http
 if [ "$SSL" = 1 ]; then
-  if [ "$HAD_SSL" = 0 ]; then render nginx.conf; reload_nginx || { restore_old; die "konfigurasi nginx tidak valid"; }; fi
+  # Sudah HTTPS: konfigurasi HTTPS dengan nama baru (sertifikat lama) supaya validasi untuk nama baru sampai ke
+  # sini, bukan ke situs bawaan nginx. Belum HTTPS: konfigurasi HTTP dengan nama baru.
+  if [ "$HAD_SSL" = 1 ]; then render nginx-ssl.conf; else render nginx.conf; fi
+  reload_nginx || { restore_old; die "konfigurasi nginx tidak valid"; }
   bash "$APP_DIR/deploy/certbot-install.sh" || die "Certbot terbaru gagal dipasang"
   ARGS=(certonly --webroot -w "$ACME" --cert-name "$CERT" --non-interactive --agree-tos --keep-until-expiring
     --deploy-hook "$SELF --deployed")

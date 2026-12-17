@@ -2,6 +2,7 @@
 import { safeEqual } from '@/lib/auth';
 import { cronKey } from '@/lib/drive';
 import { LOG_SOURCES, logEvent, type LogLevel } from '@/lib/log';
+import { own } from '@/lib/util';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +12,7 @@ export async function POST(req: Request) {
   }
   const b = await req.json().catch(() => ({})) as Record<string, unknown>;
   const level: LogLevel = b.level === 'error' || b.level === 'warning' ? b.level : 'info';
-  const source = typeof b.source === 'string' && LOG_SOURCES[b.source] ? b.source : 'system';
+  const source = own(LOG_SOURCES, b.source) ? b.source as string : 'system';
   const message = String(b.message ?? '').trim();
   if (!message) return Response.json({ ok: false, error: 'message kosong' }, { status: 400 });
   await logEvent(level, source, message, String(b.detail ?? ''), { actor: 'Sistem', ip: '' });

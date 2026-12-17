@@ -10,7 +10,8 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request, ctx: { params: Promise<{ path: string[] }> }) {
   const { path: parts } = await ctx.params;
-  const path = '/' + parts.map((p) => p.replace(/[^\w-]/g, '')).join('/');
+  // Segmen kosong dibuang: "/do//situs-lain" tidak boleh menjadi redirect "//situs-lain" (protocol-relative).
+  const path = '/' + parts.map((p) => p.replace(/[^\w-]/g, '')).filter(Boolean).join('/');
   const url = new URL(req.url);
   const back = path + url.search;
   const session = await getSession();
@@ -45,5 +46,5 @@ export async function POST(req: Request, ctx: { params: Promise<{ path: string[]
 
 export function GET(req: Request) {
   const url = new URL(req.url);
-  return seeOther(url.pathname.replace(/^\/do/, '') + url.search);
+  return seeOther(url.pathname.replace(/^\/do/, '').replace(/^\/+/, '/') + url.search);
 }

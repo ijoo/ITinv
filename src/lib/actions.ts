@@ -14,7 +14,7 @@ import { bulkDelete, bulkFilter, importBatchGet, importUndo } from './bulk';
 import { pageRoute } from './routes';
 import { peopleFilters } from './filters';
 import { tx } from './db';
-import { InventoryError, clean, int, isDate, str, today, validEmail } from './util';
+import { InventoryError, clean, int, isDate, own, str, today, validEmail } from './util';
 import { qs } from './page';
 import { backupPath, createBackup, formatBytes, restoreBackup, saveUpload } from './backup';
 import { driveBackup, driveDisconnect, driveSaveSchedule, driveState, scheduleText } from './drive';
@@ -201,7 +201,7 @@ const handlers: Record<string, Handler> = {
   '/admin/form-settings': async (c) => {
     const mode = str(c.form.mode);
     const date = str(c.form.date).trim();
-    if (!HANDOVER_DATE_MODES[mode]) {
+    if (!own(HANDOVER_DATE_MODES, mode)) {
       await setFlash('Pilihan tanggal tidak dikenal.', 'danger');
     } else if (mode === 'fixed' && (!isDate(date) || date < '2000-01-01' || date > '2100-12-31')) {
       await setFlash('Isi tanggal tetap yang valid.', 'danger');
@@ -373,7 +373,7 @@ const handlers: Record<string, Handler> = {
 async function sslAction(c: ActionCtx): Promise<string> {
   const back = '/admin/identity#ssl';
   const action = str(c.form.action) as SslAction;
-  if (!SSL_ACTION_LABEL[action] || action === ('invalid' as SslAction)) {
+  if (!own(SSL_ACTION_LABEL, action) || action === ('invalid' as SslAction)) {
     await setFlash('Aksi tidak dikenal.', 'danger');
     return back;
   }
@@ -428,7 +428,7 @@ function requirePin(c: ActionCtx): void {
 async function importAction(c: ActionCtx): Promise<string> {
   const types = importTypes();
   const requested = str(c.form.type || c.query.get('type'));
-  const type = types[requested] ? requested : 'laptop';
+  const type = own(types, requested) ? requested : 'laptop';
   const action = str(c.form.action);
   await exec("DELETE FROM import_uploads WHERE created_at < now() - interval '1 day'");
   try {
@@ -488,7 +488,7 @@ async function bulkAction(c: ActionCtx): Promise<string> {
   const types = importTypes();
   const action = str(c.form.action);
   const expect = c.form.expect === undefined ? -1 : int(c.form.expect);
-  const target = types[str(c.query.get('target'))] ? str(c.query.get('target')) : 'students';
+  const target = own(types, str(c.query.get('target'))) ? str(c.query.get('target')) : 'students';
   const f = bulkFilter(Object.fromEntries(c.query.entries()));
   f.batch = '';
   const filterQuery = qs({ target, ...f, preview: 1 });

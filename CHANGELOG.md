@@ -3,6 +3,20 @@
 Setiap perubahan menaikkan versi di `package.json` (SemVer: perbaikan = patch, fitur = minor, perubahan
 yang perlu langkah manual = major) dan diberi tag git `vX.Y.Z`. Versi tampil di topbar admin dan `/api/health`.
 
+## 2.7.1 — 2026-12-17
+Perbaikan dari review kode:
+- **Restore database tidak lagi bisa menjatuhkan aplikasi**: bila psql berhenti di tengah pemulihan (mis. backup
+  rusak), error EPIPE kini ditangani, pg_restore dihentikan, dan pemulihan dilaporkan gagal tanpa menggantung.
+- **Redirect form `/do`**: alamat seperti `/do//situs-lain` tidak lagi bisa berakhir sebagai redirect ke situs luar.
+- Validasi pilihan (status, tipe impor, aksi SSL, sumber log, dsb.) kini hanya menerima kunci yang benar-benar ada,
+  bukan nama bawaan objek JavaScript seperti `constructor`.
+- `itinv-domain`: validasi host/email permintaan web memakai pencocokan penuh; mengganti alamat saat situs sudah
+  HTTPS kini memakai konfigurasi HTTPS dengan nama baru selama validasi Let's Encrypt (sebelumnya validasi untuk
+  nama baru bisa jatuh ke situs bawaan nginx).
+- `itinv-update`: bila backup sebelum update gagal, update dibatalkan dengan pesan jelas (sebelumnya berhenti diam).
+- Dasbor: "Perpanjang SSL otomatis" yang mati saat situs belum HTTPS ditampilkan abu-abu "tidak dipakai" dan tidak
+  lagi memicu peringatan "Layanan server perlu dicek".
+
 ## 2.7.0 — 2026-12-17
 - **Installer tidak lagi memasang SSL otomatis** (domain maupun IP): situs berjalan lewat HTTP, lalu SSL
   diaktifkan manual di Pengaturan > Identitas & SSL atau `sudo itinv-domain DOMAIN|ip`. Certbot terbaru tetap

@@ -113,6 +113,15 @@ function pipeRestore(file: string, list: string): Promise<void> {
     dump.stderr.on('data', (d) => { err += d; });
     psql.stderr.on('data', (d) => { err += d; });
     psql.stdout.resume();
+    // psql bisa berhenti lebih dulu (ON_ERROR_STOP): tulisan pg_restore berikutnya kena EPIPE. Tanpa penanganan
+    // ini, error stream itu tidak tertangkap dan menjatuhkan seluruh proses aplikasi.
+    psql.stdin.on('error', () => {});
+    dump.stdout.on('error', () => {});
+    // psql gagal: hentikan pg_restore (kalau tidak, ia menunggu pembaca selamanya) dan tutup stdin psql supaya
+    // event 'close' di bawah terpicu.
+    psql.on('exit', (code) => {
+      if (code !== 0) { dump.kill(); psql.stdin.destroy(); }
+    });
     psql.stdin.write("SET lock_timeout = '30s';\nDROP OWNED BY CURRENT_USER;\nCREATE EXTENSION IF NOT EXISTS citext WITH SCHEMA public;\n");
     dump.stdout.pipe(psql.stdin);
     let dumpCode: number | null = null;
