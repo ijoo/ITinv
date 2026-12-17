@@ -67,23 +67,23 @@ export function privateIpv4(v: string): boolean {
 export function sslRequest(action: SslAction, data: Record<string, unknown> = {}): string {
   const dir = join(sslDir(), 'ssl-request');
   const file = join(dir, 'request.json');
-  if (existsSync(file)) throw new Error('Masih ada permintaan yang sedang diproses. Tunggu sebentar lalu muat ulang halaman.');
+  if (existsSync(/* turbopackIgnore: true */ file)) throw new Error('Masih ada permintaan yang sedang diproses. Tunggu sebentar lalu muat ulang halaman.');
   const job = sslJob();
   if (job && (job.state === 'running' || job.state === 'queued')) throw new Error('Masih ada proses yang berjalan. Tunggu sampai selesai.');
   const id = randomUUID();
   const tmp = join(dir, `.request-${id}.tmp`);
-  writeFileSync(tmp, JSON.stringify({ ...data, id, action }), { mode: 0o600 });
-  renameSync(tmp, file);
+  writeFileSync(/* turbopackIgnore: true */ tmp, JSON.stringify({ ...data, id, action }), { mode: 0o600 });
+  renameSync(/* turbopackIgnore: true */ tmp, file);
   return id;
 }
 
 /** Status proses terakhir (atau yang sedang antre). */
 export function sslJob(): SslJob | null {
-  if (existsSync(join(sslDir(), 'ssl-request', 'request.json'))) {
+  if (existsSync(/* turbopackIgnore: true */ join(sslDir(), 'ssl-request', 'request.json'))) {
     return { id: '', action: 'apply', state: 'queued', message: 'Menunggu diproses...', output: '', at: new Date().toISOString() };
   }
   try {
-    const d = JSON.parse(readFileSync(join(sslDir(), 'ssl-status.json'), 'utf8'));
+    const d = JSON.parse(readFileSync(/* turbopackIgnore: true */ join(sslDir(), 'ssl-status.json'), 'utf8'));
     return {
       id: String(d.id ?? ''),
       action: d.action in SSL_ACTION_LABEL ? d.action : 'invalid',

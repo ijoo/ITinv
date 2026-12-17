@@ -108,10 +108,10 @@ function disks(): Usage[] {
   const seen = new Set<number>();
   for (const [label, path] of [['Disk sistem (/)', '/'], ['Folder backup', backupDir()], ['Data PostgreSQL', '/var/lib/postgresql']]) {
     try {
-      const dev = statSync(path).dev;
+      const dev = statSync(/* turbopackIgnore: true */ path).dev;
       if (seen.has(dev)) continue;
       seen.add(dev);
-      const s = statfsSync(path);
+      const s = statfsSync(/* turbopackIgnore: true */ path);
       const total = s.blocks * s.bsize;
       out.push(usage(label, total, total - s.bavail * s.bsize));
     } catch { /* path tidak ada / tidak bisa dibaca */ }
@@ -120,7 +120,7 @@ function disks(): Usage[] {
 }
 
 function readText(path: string): string {
-  try { return readFileSync(path, 'utf8'); } catch { return ''; }
+  try { return readFileSync(/* turbopackIgnore: true */ path, 'utf8'); } catch { return ''; }
 }
 
 function osName(): string {
