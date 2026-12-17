@@ -15,6 +15,7 @@ export function HeadLinks({ csrf }: { csrf?: string }) {
       <link rel="stylesheet" href={asset('css/ipeka.css')} />
       <link rel="stylesheet" href={asset('css/site.css')} />
       <link rel="stylesheet" href={asset('css/popup.css')} />
+      <link rel="stylesheet" href={asset('css/login.css')} />
     </>
   );
 }

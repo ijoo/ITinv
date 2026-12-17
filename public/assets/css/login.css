@@ -1,0 +1,174 @@
+/*
+ * Halaman login tampilan modern (v2.9.0), markup di src/components/login.tsx. Semua aturan di bawah .ip-signin, jadi
+ * tidak menyentuh tampilan klasik (.ip-login). Kembali ke tampilan lama: Pengaturan > Identitas & SSL >
+ * Tampilan halaman login > Klasik.
+ */
+
+.ip-signin {
+  --ip-signin-line: #D5DCE6;
+  --ip-signin-ease: cubic-bezier(.16, 1, .3, 1);
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(360px, 5fr) 7fr;
+  background: #fff;
+}
+
+/* ------------------------------------------------------------------ panel merek */
+.ip-signin-brand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: clamp(2rem, 4vw, 3.5rem);
+  color: #fff;
+  background:
+    radial-gradient(120% 80% at 0% 0%, rgba(46, 163, 220, .35) 0%, rgba(46, 163, 220, 0) 55%),
+    radial-gradient(90% 70% at 100% 100%, rgba(16, 34, 69, .75) 0%, rgba(16, 34, 69, 0) 60%),
+    #034EA2;
+  overflow: hidden;
+  isolation: isolate;
+}
+/* Kisi titik halus: tekstur, bukan hiasan yang bersaing dengan teks. */
+.ip-signin-brand::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(rgba(255, 255, 255, .14) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(160deg, #000 0%, rgba(0, 0, 0, .5) 45%, transparent 75%);
+  mask-image: linear-gradient(160deg, #000 0%, rgba(0, 0, 0, .5) 45%, transparent 75%);
+}
+.ip-signin-logo { width: auto; height: 60px; align-self: flex-start; }
+.ip-signin-brand-text { max-width: 26rem; }
+.ip-signin-app {
+  margin: 0;
+  font-family: "Outfit", "Inter", sans-serif;
+  font-weight: 700;
+  font-size: clamp(2.25rem, 3.6vw, 3.4rem);
+  line-height: 1.08;
+  letter-spacing: -.02em;
+  text-wrap: balance;
+}
+.ip-signin-school {
+  margin: .875rem 0 0;
+  font-size: 1.1rem;
+  color: rgba(255, 255, 255, .82);
+}
+.ip-signin-copy { margin: 0; font-size: .8125rem; color: rgba(255, 255, 255, .68); }
+
+/* ------------------------------------------------------------------ panel form */
+.ip-signin-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1.5rem;
+}
+.ip-signin-form {
+  width: 100%;
+  max-width: 22.5rem;
+  animation: ip-signin-in .6s var(--ip-signin-ease) both;
+}
+.ip-signin-title {
+  margin: 0;
+  font-family: "Outfit", "Inter", sans-serif;
+  font-weight: 700;
+  font-size: 2rem;
+  line-height: 1.15;
+  color: var(--ip-navy);
+}
+.ip-signin-sub { margin: .5rem 0 1.75rem; color: var(--ip-text-muted); }
+
+.ip-signin-alert {
+  display: flex;
+  align-items: flex-start;
+  padding: .75rem .875rem;
+  border-radius: .625rem;
+  font-size: .9rem;
+}
+.ip-signin-alert i { font-size: 1.1rem; line-height: 1.3; }
+
+.ip-signin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .625rem;
+  min-height: 3rem;
+  border-radius: .625rem;
+  font-weight: 600;
+}
+.ip-signin-google {
+  background: #fff;
+  border: 1px solid var(--ip-signin-line);
+  color: #1F2937;
+  box-shadow: 0 1px 2px rgba(16, 34, 69, .06);
+  transition: background-color .15s, border-color .15s, box-shadow .15s;
+}
+.ip-signin-google:hover { background: #F6F8FB; border-color: #C3CCD9; color: #1F2937; box-shadow: 0 2px 6px rgba(16, 34, 69, .08); }
+.ip-signin-google:focus-visible { outline: 0; box-shadow: 0 0 0 .2rem rgba(3, 78, 162, .25); border-color: var(--ip-primary); }
+.ip-signin-g { width: 1.25rem; height: 1.25rem; flex: none; }
+
+/* "atau masuk dengan PIN admin": garis pemisah yang bisa diklik. */
+.ip-signin-more { margin-top: 1.5rem; }
+.ip-signin-more > summary {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  list-style: none;
+  cursor: pointer;
+  color: var(--ip-text-muted);
+  font-size: .875rem;
+  border-radius: .375rem;
+}
+.ip-signin-more > summary::-webkit-details-marker { display: none; }
+.ip-signin-more > summary::before,
+.ip-signin-more > summary::after { content: ""; flex: 1; height: 1px; background: #E6EAF0; }
+.ip-signin-more > summary:hover span { color: var(--ip-primary); text-decoration: underline; text-underline-offset: .2em; }
+.ip-signin-more > summary:focus-visible { outline: 2px solid var(--ip-primary); outline-offset: 4px; }
+.ip-signin-more[open] > summary { margin-bottom: 1.25rem; }
+
+.ip-signin-pin .form-label { font-weight: 500; color: var(--ip-text); }
+.ip-signin-pin-input {
+  height: 3.25rem;
+  text-align: center;
+  font-size: 1.5rem;
+  letter-spacing: .5em;
+  padding-left: calc(.75rem + .5em); /* imbangi spasi setelah digit terakhir supaya tetap di tengah */
+  font-variant-numeric: tabular-nums;
+  border-radius: .625rem;
+  border-color: var(--ip-signin-line);
+  background: #F8FAFC;
+}
+.ip-signin-pin-input::placeholder { color: #A9B3C1; letter-spacing: .5em; }
+.ip-signin-pin-input:focus { background: #fff; }
+.ip-signin-pin .btn { margin-top: 1.25rem; }
+
+@keyframes ip-signin-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ------------------------------------------------------------------ layar kecil: merek jadi pita atas */
+@media (max-width: 991.98px) {
+  .ip-signin { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .ip-signin-brand { padding: 1.75rem 1.5rem 4rem; gap: 1.5rem; }
+  .ip-signin-logo { height: 44px; }
+  .ip-signin-app { font-size: 1.75rem; }
+  .ip-signin-school { margin-top: .375rem; font-size: 1rem; }
+  .ip-signin-copy { display: none; }
+  .ip-signin-panel {
+    align-items: flex-start;
+    margin-top: -2rem;
+    padding: 2rem 1.5rem 2.5rem;
+    background: #fff;
+    border-radius: 20px 20px 0 0;
+    position: relative;
+  }
+  .ip-signin-title { font-size: 1.6rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ip-signin-form { animation: none; }
+}

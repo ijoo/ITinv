@@ -40,6 +40,14 @@ export async function popupStyle(): Promise<string> {
   return v && Object.hasOwn(POPUP_STYLES, v) ? v : 'modern';
 }
 
+/** Gaya halaman login. 'modern' = components/login.tsx + css/login.css; 'classic' = tampilan sebelum v2.9.0. */
+export const LOGIN_STYLES: Record<string, string> = { modern: 'Modern', classic: 'Klasik' };
+
+export async function loginStyle(): Promise<string> {
+  const v = await setting('ui_login').catch(() => null);
+  return v && Object.hasOwn(LOGIN_STYLES, v) ? v : 'modern';
+}
+
 export async function setupDone(): Promise<boolean> {
   return (await setting('setup_done')) === '1';
 }

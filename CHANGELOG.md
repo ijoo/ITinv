@@ -3,6 +3,18 @@
 Setiap perubahan menaikkan versi di `package.json` (SemVer: perbaikan = patch, fitur = minor, perubahan
 yang perlu langkah manual = major) dan diberi tag git `vX.Y.Z`. Versi tampil di topbar admin dan `/api/health`.
 
+## 2.9.0 — 2026-12-17
+- **Halaman login modern**:
+  - Desktop: dua kolom. Kiri panel biru IPEKA dengan logo, nama aplikasi besar, nama sekolah, dan tekstur titik
+    halus; kanan form yang lega.
+  - HP: panel biru menjadi pita di atas, dan form tampil sebagai kartu yang menumpuk di bawahnya.
+  - Tombol "Masuk dengan Google" putih dengan logo Google berwarna. "atau masuk dengan PIN admin" berupa garis
+    pemisah yang bisa diklik.
+  - Kolom PIN besar dengan digit berjarak dan berlabel. Pesan error berikon. Animasi masuk halus, dimatikan bila
+    perangkat meminta gerak minimal.
+- **Mudah dikembalikan**: Pengaturan > Identitas & SSL > *Tampilan halaman login* > **Klasik** mengembalikan halaman
+  login lama seketika. Markup lama tidak diubah; tampilan baru ada di `components/login.tsx` + `css/login.css`.
+
 ## 2.8.0 — 2026-12-17
 - **Tampilan popup modern**: modal form, dialog konfirmasi (SweetAlert2), dan notifikasi didesain ulang. Sudut lebih
   bulat, bayangan lembut, latar gelap bernuansa navy IPEKA, judul Outfit, footer modal berlatar terang, serta tombol

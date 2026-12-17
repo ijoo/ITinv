@@ -4,7 +4,7 @@ import { rmSync } from 'node:fs';
 import { CATEGORIES, HANDOVER_DATE_MODES, HOLDERS, REPAIR_GROUPS, catHas } from './config';
 import { exec, one, value } from './db';
 import { actorOf, createSession, pinMatches, pinSet, pinValidFormat, setFlash, setReopen, googleConfig, type Session } from './auth';
-import { POPUP_STYLES, settingSet } from './settings';
+import { LOGIN_STYLES, POPUP_STYLES, settingSet } from './settings';
 import {
   assignmentDelete, inventoryReturn, itemDelete, itemGet, itemSave, levelDelete, levelSave, modelDelete, modelSave,
   openAssignment, peopleBulk, peopleIds, personDelete, personSave, repairDelete, repairFinish, repairGet, type Filters, type Row,
@@ -227,6 +227,7 @@ const handlers: Record<string, Handler> = {
     await settingSet('school_name', school);
     await settingSet('school_location', location);
     if (own(POPUP_STYLES, c.form.ui_popup)) await settingSet('ui_popup', c.form.ui_popup);
+    if (own(LOGIN_STYLES, c.form.ui_login)) await settingSet('ui_login', c.form.ui_login);
     await setFlash('Identitas disimpan.');
     return '/admin/identity';
   },
