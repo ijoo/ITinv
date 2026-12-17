@@ -20,20 +20,23 @@ akses root. HTTPS tersedia untuk domain (DNS A record mengarah ke IP VPS) maupun
 ```bash
 # dari repo git
 curl -fsSL https://raw.githubusercontent.com/ijoo/ITinv/main/install.sh | \
-  sudo bash -s -- --repo https://github.com/ijoo/ITinv.git --domain it.sekolah.sch.id --email it@sekolah.sch.id
+  sudo bash -s -- --repo https://github.com/ijoo/ITinv.git --domain it.sekolah.sch.id
 
 # atau dari folder hasil clone / salinan kode
-sudo bash install.sh --domain it.sekolah.sch.id --email it@sekolah.sch.id
+sudo bash install.sh --domain it.sekolah.sch.id
 ```
 
 Installer memasang semua yang dibutuhkan: nginx, PostgreSQL, Node.js 24 LTS (NodeSource), Certbot terbaru (pip, `/opt/certbot`), ufw
 (SSH + 80 + 443), membuat user sistem `itinv`, database dengan password acak, `/etc/itinv/env`, build aplikasi,
-service systemd `itinv`, sertifikat Let's Encrypt (perpanjangan otomatis), dan backup harian 23.00.
-Aman dijalankan ulang. Opsi lain: `--restore FILE.dump` (pulihkan data, lihat di bawah), `--no-ssl`, `--no-firewall`, `--timezone`, `--port`, `--branch`, `--source`, `-y`
-(lihat `bash install.sh --help`). Tanpa `--domain`, situs dibuka lewat `https://IP-VPS` (sertifikat Let's Encrypt
-untuk alamat IP).
+service systemd `itinv`, dan backup harian 23.00. **SSL tidak dipasang otomatis**: situs berjalan lewat HTTP
+sampai SSL diaktifkan manual (lihat di bawah).
+Aman dijalankan ulang. Opsi lain: `--restore FILE.dump` (pulihkan data, lihat di bawah), `--ssl [--email EMAIL]`
+(langsung pasang SSL saat instalasi), `--no-firewall`, `--timezone`, `--port`, `--branch`, `--source`, `-y`
+(lihat `bash install.sh --help`). Tanpa `--domain`, situs dibuka lewat `http://IP-VPS`.
 
-### SSL untuk domain atau alamat IP
+### SSL untuk domain atau alamat IP (manual)
+
+Setelah setup awal, aktifkan dari **Pengaturan > Identitas & SSL** (login PIN) atau lewat terminal:
 
 | | Domain | Alamat IP |
 |---|---|---|
@@ -95,10 +98,12 @@ Install ulang / pindah VPS tanpa kehilangan data:
 scp itinv-20261216-230000.dump root@IP-VPS-BARU:/root/
 # 3. Di VPS baru: install sekaligus pulihkan data (setup awal dilewati, login dengan PIN lama)
 curl -fsSL https://raw.githubusercontent.com/ijoo/ITinv/main/install.sh | \
-  sudo bash -s -- --repo https://github.com/ijoo/ITinv.git --domain it.sekolah.sch.id --email it@sekolah.sch.id \
+  sudo bash -s -- --repo https://github.com/ijoo/ITinv.git --domain it.sekolah.sch.id \
   --restore /root/itinv-20261216-230000.dump
 ```
 
+SSL tidak ikut dipindahkan: setelah DNS domain mengarah ke VPS baru, aktifkan lagi di Pengaturan > Identitas & SSL
+(isian domain/IP terakhir sudah terisi dari backup).
 Bila domain berubah dan login Google dipakai, perbarui Redirect URI di Google Cloud Console (`https://DOMAIN/auth/callback`).
 
 ### Backup ke Google Drive

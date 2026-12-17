@@ -3,6 +3,15 @@
 Setiap perubahan menaikkan versi di `package.json` (SemVer: perbaikan = patch, fitur = minor, perubahan
 yang perlu langkah manual = major) dan diberi tag git `vX.Y.Z`. Versi tampil di topbar admin dan `/api/health`.
 
+## 2.7.0 — 2026-12-17
+- **Installer tidak lagi memasang SSL otomatis** (domain maupun IP): situs berjalan lewat HTTP, lalu SSL
+  diaktifkan manual di Pengaturan > Identitas & SSL atau `sudo itinv-domain DOMAIN|ip`. Certbot terbaru tetap
+  dipasang agar halaman SSL langsung bisa dipakai. Untuk instalasi tanpa interaksi yang ingin langsung HTTPS:
+  opsi baru `--ssl [--email EMAIL]`; `--no-ssl` tetap diterima (kini bawaan). Pertanyaan email dihapus.
+- Install ulang mempertahankan HTTPS yang sudah diaktifkan sebelumnya.
+- Tanpa domain di VPS di belakang NAT (IP routing privat), alamat situs memakai IP publik VPS.
+- Ringkasan akhir installer menunjukkan status SSL dan cara mengaktifkannya.
+
 ## 2.6.3 — 2026-12-17
 - Build: hilangkan peringatan Turbopack "Dynamic filesystem access causes tracing of the whole project"
   (`server-info.ts`, `ssl.ts`): akses berkas sistem (/proc, disk, /var/lib/itinv) ditandai `turbopackIgnore`,

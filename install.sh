@@ -2,21 +2,22 @@
 # ITinv — installer untuk VPS baru (Debian 12/13, Ubuntu 22.04/24.04).
 #
 # Memasang semua yang dibutuhkan (nginx, PostgreSQL, Node.js LTS, Certbot terbaru, firewall), menyiapkan database,
-# membangun aplikasi, menjalankannya sebagai service systemd, memasang SSL Let's Encrypt (domain atau IP), dan backup harian.
+# membangun aplikasi, menjalankannya sebagai service systemd, dan backup harian. Situs berjalan lewat HTTP;
+# SSL (Let's Encrypt, domain atau IP) diaktifkan manual sesudahnya: Pengaturan > Identitas & SSL, atau itinv-domain.
 # Aman dijalankan ulang: setiap langkah dicek dulu sebelum dipasang.
 #
 # Pakai:
-#   curl -fsSL https://raw.githubusercontent.com/ijoo/ITinv/main/install.sh | sudo bash -s -- --repo https://github.com/ijoo/ITinv.git --domain it.sekolah.sch.id --email it@sekolah.sch.id
+#   curl -fsSL https://raw.githubusercontent.com/ijoo/ITinv/main/install.sh | sudo bash -s -- --repo https://github.com/ijoo/ITinv.git --domain it.sekolah.sch.id
 #   sudo bash install.sh                       # dari folder hasil clone (kode diambil dari folder ini)
 #
 # Opsi:
-#   --domain NAMA      domain situs (DNS A record harus sudah mengarah ke VPS ini). Kosong = pakai IP publik VPS,
-#                      juga dengan SSL (sertifikat IP Let's Encrypt berlaku ±6 hari, diperpanjang otomatis).
-#   --email EMAIL      email akun Let's Encrypt (opsional).
+#   --domain NAMA      domain situs (DNS A record mengarah ke VPS ini). Kosong = pakai IP VPS.
+#   --ssl              langsung pasang SSL Let's Encrypt saat instalasi (bawaan: tidak; SSL diaktifkan manual
+#                      lewat Pengaturan > Identitas & SSL atau: sudo itinv-domain DOMAIN|ip).
+#   --email EMAIL      email akun Let's Encrypt untuk --ssl (opsional).
 #   --repo URL         alamat git repo ITinv (bila tidak dijalankan dari folder clone).
 #   --branch NAMA      branch git (bawaan: main).
 #   --source FOLDER    salin kode dari folder lokal, bukan git clone.
-#   --no-ssl           jangan pasang sertifikat (mis. SSL diurus Cloudflare / load balancer).
 #   --no-firewall      jangan ubah firewall (ufw).
 #   --timezone ZONA    zona waktu aplikasi (bawaan: Asia/Jakarta).
 #   --port PORT        port internal aplikasi (bawaan: 3000).
@@ -39,7 +40,7 @@ EMAIL=""
 REPO=""
 BRANCH=main
 SOURCE=""
-SSL=1
+SSL=0
 FIREWALL=1
 TIMEZONE=Asia/Jakarta
 PORT=3000
@@ -60,7 +61,8 @@ while [ $# -gt 0 ]; do
     --repo) REPO=${2:-}; shift 2 ;;
     --branch) BRANCH=${2:-}; shift 2 ;;
     --source) SOURCE=${2:-}; shift 2 ;;
-    --no-ssl) SSL=0; shift ;;
+    --ssl) SSL=1; shift ;;
+    --no-ssl) SSL=0; shift ;; # bawaan sejak 2.7.0, tetap diterima
     --no-firewall) FIREWALL=0; shift ;;
     --timezone) TIMEZONE=${2:-}; shift 2 ;;
     --port) PORT=${2:-}; shift 2 ;;
@@ -122,7 +124,7 @@ if [ "$DEPS_ONLY" = 0 ] && [ -z "$SOURCE" ] && [ -z "$REPO" ]; then
 fi
 
 if [ "$DEPS_ONLY" = 0 ]; then
-  [ -n "$DOMAIN" ] || ask DOMAIN "Domain situs (kosongkan untuk memakai IP VPS, tetap dengan SSL)" ""
+  [ -n "$DOMAIN" ] || ask DOMAIN "Domain situs (kosongkan untuk memakai IP VPS)" ""
   DOMAIN=$(echo "$DOMAIN" | tr 'A-Z' 'a-z' | sed -E 's#^https?://##; s#/.*$##')
   if [ -n "$DOMAIN" ] && ! [[ "$DOMAIN" =~ ^[a-z0-9-]+(\.[a-z0-9-]+)+$ ]]; then die "domain tidak valid: $DOMAIN"; fi
   if [ "$SSL" = 1 ] && [ -z "$EMAIL" ]; then
@@ -210,15 +212,21 @@ step "Menulis konfigurasi $ENV_FILE"
 if [ -z "$DOMAIN" ]; then
   HOST=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i=1;i<NF;i++) if ($i=="src") print $(i+1)}' | head -1)
   HOST=${HOST:-$(hostname -I | awk '{print $1}')}
+  # VPS di belakang NAT: IP di tabel routing privat, pakai IP publiknya untuk alamat situs.
+  case "$HOST" in
+    10.*|192.168.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*|100.6[4-9].*|100.[7-9][0-9].*|100.1[01][0-9].*|100.12[0-7].*)
+      PUB=$(curl -fsS4 --max-time 5 https://api.ipify.org 2>/dev/null || true)
+      [[ "$PUB" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] && HOST=$PUB ;;
+  esac
 else
   HOST=$DOMAIN
 fi
 AUTH_SECRET=$(envget AUTH_SECRET); [ -n "$AUTH_SECRET" ] || AUTH_SECRET=$(openssl rand -hex 32)
 SETUP_TOKEN=$(envget SETUP_TOKEN); [ -n "$SETUP_TOKEN" ] || SETUP_TOKEN=$(openssl rand -hex 4 | tr 'a-f' 'A-F')-$(openssl rand -hex 4 | tr 'a-f' 'A-F')
 SCHEME=http
-# Install ulang: alamat HTTPS yang sudah jalan dipertahankan sampai langkah SSL memeriksanya lagi.
+# Install ulang: alamat HTTPS yang sudah jalan (diaktifkan manual sebelumnya) dipertahankan.
 OLD_URL=$(envget APP_URL)
-if [ "$SSL" = 1 ] && [[ "$OLD_URL" == https://* ]] && [ -f /etc/letsencrypt/live/itinv/fullchain.pem ]; then
+if [[ "$OLD_URL" == https://* ]] && [ -f /etc/letsencrypt/live/itinv/fullchain.pem ]; then
   SCHEME=https; [ -n "$DOMAIN" ] || HOST=${OLD_URL#https://}
 fi
 write_env() {
@@ -351,6 +359,11 @@ if [ "$SETUP_DONE" != 1 ]; then
 fi
 echo "  Perbarui    : sudo itinv-update"
 echo "  Backup      : sudo itinv-backup   (otomatis tiap hari 23.00, $BACKUP_DIR); pulihkan: sudo itinv-restore FILE"
-echo "  Domain/SSL  : sudo itinv-domain it.sekolah.sch.id   (atau: sudo itinv-domain ip; cek: sudo itinv-domain --status)"
+if [ "$SCHEME" = https ]; then
+  echo "  SSL         : aktif (diperpanjang otomatis); atur di Pengaturan > Identitas & SSL"
+else
+  echo "  SSL         : ${c_yellow}belum aktif${c_off}. Aktifkan setelah setup: Pengaturan > Identitas & SSL (login PIN),"
+  echo "                atau: sudo itinv-domain ${DOMAIN:-ip}   (cek: sudo itinv-domain --status)"
+fi
 echo "  Lupa PIN    : sudo itinv-reset-pin"
 echo "  Log         : journalctl -u itinv -f"
