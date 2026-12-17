@@ -3,6 +3,14 @@
 Setiap perubahan menaikkan versi di `package.json` (SemVer: perbaikan = patch, fitur = minor, perubahan
 yang perlu langkah manual = major) dan diberi tag git `vX.Y.Z`. Versi tampil di topbar admin dan `/api/health`.
 
+## 2.4.0 — 2026-12-17
+- Dashboard: kotak **Lacak** dan tabel **Peminjaman terbaru** dihapus (Lacak tetap ada di menu Data Laptop / Chromebook).
+- Bagian baru **Server** di Dashboard (login PIN): pemakaian RAM & swap, storage (disk sistem, folder backup, data
+  PostgreSQL bila beda disk), ukuran database, status layanan (aplikasi, nginx, PostgreSQL, jadwal backup, perpanjang
+  SSL, firewall) berjalan / mati, dan status backup (harian terakhir, jadwal berikutnya, Google Drive terakhir).
+- Peringatan merah di Dashboard bila ada layanan server yang mati.
+- Ukuran file ditampilkan dalam GB bila ≥ 1 GB.
+
 ## 2.3.0 — 2026-12-16
 - Menu baru **Pengaturan > Log** (login PIN): error, peringatan, dan kejadian penting dengan filter level / sumber /
   waktu / kata kunci, detail (termasuk stack trace error aplikasi), dan unduh CSV. Disimpan 180 hari.

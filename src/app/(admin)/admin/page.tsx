@@ -1,18 +1,22 @@
-// Dashboard: lacak cepat, ringkasan jumlah, peringatan, dan peminjaman terbaru.
+// Dashboard: ringkasan jumlah, peringatan, dan (khusus PIN) info server: RAM, storage, layanan, backup.
 import { requireStaff } from '@/lib/auth';
 import { ASSIGN_CATS, CATEGORIES, HOLDERS, PERIPHERAL_CATS, REPAIR_GROUPS, type HolderType, type RepairGroup } from '@/lib/config';
-import { inventoryStats, recentAssignments, repairsOpenCounts } from '@/lib/inventory';
-import { fmtDate, num } from '@/lib/util';
-import { AdminPage, LevelBadge, PersonBadge } from '@/components/ui';
+import { inventoryStats, repairsOpenCounts } from '@/lib/inventory';
+import { num } from '@/lib/util';
+import { AdminPage } from '@/components/ui';
+import { serverInfo } from '@/lib/server-info';
+import { ServerPanel } from './server-panel';
 import { logProblems } from '@/lib/log';
 
 type Card = [label: string, n: number, icon: string, url: string];
 
 export default async function Dashboard() {
   const session = await requireStaff('/admin');
-  const [s, repairCounts, recent, problems] = await Promise.all([
-    inventoryStats(), repairsOpenCounts(), recentAssignments(10), session.kind === 'pin' ? logProblems(7) : Promise.resolve({ error: 0, warning: 0 }),
+  const pin = session.kind === 'pin';
+  const [s, repairCounts, problems, server] = await Promise.all([
+    inventoryStats(), repairsOpenCounts(), pin ? logProblems(7) : Promise.resolve({ error: 0, warning: 0 }), pin ? serverInfo() : Promise.resolve(null),
   ]);
+  const down = server?.services.filter((x) => x.state !== 'running') ?? [];
   const cards: [string, Card[]][] = [
     ['Sedang diperbaiki', (Object.keys(REPAIR_GROUPS) as RepairGroup[]).map((k) => [REPAIR_GROUPS[k][0], repairCounts[k], 'ri-tools-line', REPAIR_GROUPS[k][2]])],
   ];
@@ -42,6 +46,12 @@ export default async function Dashboard() {
           <a className="btn btn-sm btn-light" href="/admin/logs?level=error&days=7">Lihat log</a>
         </div>
       ) : null}
+      {down.length ? (
+        <div className="alert alert-danger d-flex align-items-center gap-2" role="alert">
+          <i className="ri-server-line fs-5" />
+          <div className="me-auto">Layanan server tidak berjalan: <strong>{down.map((x) => x.label).join(', ')}</strong>. Lihat bagian Server di bawah.</div>
+        </div>
+      ) : null}
       {(Object.keys(HOLDERS) as HolderType[]).map((type) => {
         const n = s.out_holding[type];
         if (!n) return null;
@@ -57,19 +67,6 @@ export default async function Dashboard() {
           </div>
         );
       })}
-      <div className="card mb-3">
-        <div className="card-body">
-          <form className="inv-track-form" method="get" action="/admin/track" role="search">
-            <label className="form-label fw-semibold" htmlFor="track-q">Lacak laptop / Chromebook</label>
-            <div className="input-group">
-              <input className="form-control form-control-lg" id="track-q" name="q" placeholder="Label, serial number, atau nama guru / siswa" autoComplete="off" required />
-              <button className="btn btn-primary" type="submit"><i className="ri-macbook-line me-1" />Laptop</button>
-              <button className="btn btn-outline-primary" type="submit" formAction="/admin/chromebook-track"><i className="ri-device-line me-1" />Chromebook</button>
-            </div>
-            <div className="form-text">Menampilkan siapa yang memegang barang itu sekarang dan siapa saja yang pernah memegangnya.</div>
-          </form>
-        </div>
-      </div>
       {cards.map(([group, list]) => (
         <div key={group}>
           <h2 className="h6 text-secondary mb-2">{group}</h2>
@@ -87,50 +84,7 @@ export default async function Dashboard() {
           </div>
         </div>
       ))}
-      <div className="card">
-        <div className="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-          <span>Peminjaman terbaru</span>
-          <span className="d-flex gap-2">
-            <a className="btn btn-primary btn-sm" href="/admin/assignments?give=1"><i className="ri-add-line me-1" />Pinjamkan Laptop</a>
-            <a className="btn btn-light btn-sm" href="/admin/chromebook-assignments?give=1"><i className="ri-add-line me-1" />Pinjamkan Chromebook</a>
-          </span>
-        </div>
-        <div className="card-body">
-          {!recent.length ? (
-            <p className="text-secondary mb-0">
-              Belum ada peminjaman. Mulai dari menu Serah Terima di <a href="/admin/assignments">Data Laptop</a> atau{' '}
-              <a href="/admin/chromebook-assignments">Data Chromebook</a>, atau impor data dari <a href="/admin/import">Impor / Ekspor</a>.
-            </p>
-          ) : (
-            <div className="table-responsive">
-              <table className="table align-middle mb-0">
-                <thead><tr><th>Barang</th><th>Peminjam</th><th>Serah</th><th>Kembali</th></tr></thead>
-                <tbody>
-                  {recent.map((a) => {
-                    const ac = CATEGORIES[a.category as keyof typeof CATEGORIES];
-                    return (
-                      <tr key={a.id}>
-                        <td>
-                          <a className="fw-semibold" href={ac.track_url + '?item=' + a.item_id}>{a.label}</a>{' '}
-                          <span className="badge text-bg-light border">{ac.label}</span>
-                          <div className="small text-secondary">{`${a.brand ?? ''} ${a.model ?? ''}`.trim()}</div>
-                        </td>
-                        <td>
-                          {a.holder_id ? <a href={ac.track_url + '?holder=' + a.holder_id}>{a.holder_name}</a> : a.holder_name}{' '}
-                          <LevelBadge level={a.level} />
-                          {a.holder_status !== 'active' ? <> <PersonBadge type={ac.holder!} status={a.holder_status} /></> : null}
-                        </td>
-                        <td className="text-nowrap">{fmtDate(a.assigned_at)}</td>
-                        <td className="text-nowrap">{a.returned_at ? fmtDate(a.returned_at) : <span className="text-secondary">masih dipinjam</span>}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      </div>
+      {server ? <ServerPanel info={server} /> : null}
     </AdminPage>
   );
 }
