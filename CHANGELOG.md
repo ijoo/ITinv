@@ -3,6 +3,10 @@
 Setiap perubahan menaikkan versi di `package.json` (SemVer: perbaikan = patch, fitur = minor, perubahan
 yang perlu langkah manual = major) dan diberi tag git `vX.Y.Z`. Versi tampil di topbar admin dan `/api/health`.
 
+## 2.6.2 — 2026-12-17
+- Installer memasang `postgresql-common` sebelum `postgresql`, sehingga peringatan
+  `pg_lsclusters: not found` (dari skrip debconf, tidak berbahaya) tidak muncul lagi di VPS baru.
+
 ## 2.6.1 — 2026-12-17
 - Perbaikan: permintaan dari Pengaturan > Identitas & SSL tidak diproses (`itinv-domain --apply-request` gagal
   menulis status karena galat sintaks Python).

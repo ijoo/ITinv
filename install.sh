@@ -134,6 +134,9 @@ fi
 export DEBIAN_FRONTEND=noninteractive
 step "Memasang paket sistem"
 apt-get update -qq
+# postgresql-common dulu: skrip debconf paket postgresql memanggil pg_lsclusters, yang baru ada setelah
+# postgresql-common terpasang (tanpa ini muncul "pg_lsclusters: not found" di VPS baru; tidak berbahaya).
+apt-get install -y -qq postgresql-common >/dev/null
 apt-get install -y -qq ca-certificates curl gnupg git rsync nginx postgresql postgresql-contrib \
   ufw python3-venv openssl >/dev/null
 ok "nginx, PostgreSQL $(psql --version | awk '{print $3}'), git"
