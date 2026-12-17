@@ -160,6 +160,9 @@ window.Ipeka = (function () {
         confirmDelete(form.dataset.confirmDelete).then(function (ok) { if (ok) { form.submit(); } });
       });
     });
+    document.querySelectorAll('form[data-confirm]').forEach(function (form) {
+      form.addEventListener('submit', function (e) { if (!window.confirm(form.dataset.confirm)) { e.preventDefault(); } });
+    });
     var flash = document.querySelector('[data-flash]');
     if (flash) { toast(flash.dataset.flash, flash.dataset.flashType); }
   }

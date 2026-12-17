@@ -168,7 +168,7 @@ export const ADMIN_MENU: MenuItem[] = [
     { label: 'Lain-Lain', url: '/admin/repairs-other', icon: 'ri-plug-2-line' },
   ] },
   { label: 'Pengaturan', icon: 'ri-settings-3-line', children: [
-    { label: 'Identitas', url: '/admin/identity', icon: 'ri-building-line' },
+    { label: 'Identitas & SSL', url: '/admin/identity', icon: 'ri-building-line' },
     { label: 'Jenjang', url: '/admin/levels', icon: 'ri-node-tree' },
     { label: 'Form Serah Terima', url: '/admin/form-settings', icon: 'ri-file-text-line' },
     { label: 'Impor / Ekspor', url: '/admin/import', icon: 'ri-file-transfer-line' },

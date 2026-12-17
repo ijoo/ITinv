@@ -38,3 +38,16 @@ if ! cmp -s "$REL/deploy/itinv-certbot.timer" /etc/systemd/system/itinv-certbot.
   systemctl restart itinv-certbot.timer
   echo "    timer perpanjangan SSL: tiap 6 jam"
 fi
+
+# 2.6.0: Pengaturan > Identitas & SSL: aplikasi menulis permintaan ke /var/lib/itinv/ssl-request (milik itinv),
+# itinv-ssl.path menjalankan itinv-domain --apply-request sebagai root; status di /var/lib/itinv/ssl-status.json.
+install -d -m 0755 -o root -g root /var/lib/itinv
+install -d -m 0700 -o itinv -g itinv /var/lib/itinv/ssl-request
+if ! cmp -s "$REL/deploy/itinv-ssl.path" /etc/systemd/system/itinv-ssl.path \
+  || ! cmp -s "$REL/deploy/itinv-ssl.service" /etc/systemd/system/itinv-ssl.service; then
+  install -m 0644 "$REL/deploy/itinv-ssl.path" /etc/systemd/system/itinv-ssl.path
+  install -m 0644 "$REL/deploy/itinv-ssl.service" /etc/systemd/system/itinv-ssl.service
+  systemctl daemon-reload
+  systemctl enable --now itinv-ssl.path >/dev/null 2>&1
+  echo "    pengaturan SSL dari web: aktif (itinv-ssl.path)"
+fi

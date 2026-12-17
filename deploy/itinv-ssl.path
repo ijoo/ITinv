@@ -1,0 +1,9 @@
+[Unit]
+Description=Permintaan alamat / SSL dari halaman Pengaturan ITinv
+
+[Path]
+PathExists=/var/lib/itinv/ssl-request/request.json
+Unit=itinv-ssl.service
+
+[Install]
+WantedBy=multi-user.target

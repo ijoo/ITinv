@@ -41,7 +41,9 @@ untuk alamat IP).
 | Masa berlaku | ±90 hari | ±6 hari (profil `shortlived`, aturan Let's Encrypt) |
 | Login Google | bisa | tidak bisa (Google menolak IP sebagai redirect URI); login PIN tetap bisa |
 
-Keduanya sekaligus dalam satu sertifikat: `sudo itinv-domain it.sekolah.sch.id --with-ip`. Tanpa SSL: `--no-ssl`.
+Semua ini juga bisa diatur dari web: **Pengaturan > Identitas & SSL** (login PIN) — domain, IP, alamat utama, HTTPS,
+perpanjangan otomatis on/off, dan cek & perpanjang sekarang.
+Keduanya sekaligus dalam satu sertifikat: `sudo itinv-domain it.sekolah.sch.id --with-ip` (atau `sudo itinv-domain 203.0.113.10 it.sekolah.sch.id`). Tanpa SSL: `--no-ssl`.
 Certbot dari apt terlalu lama untuk sertifikat IP (butuh ≥ 5.4), jadi installer dan setiap `itinv-update` memasang
 Certbot terbaru lewat pip. Perpanjangan dicek tiap 6 jam oleh `itinv-certbot.timer`; gagal atau hampir kedaluwarsa
 tercatat di Pengaturan > Log (sumber SSL) dan masa berlaku tampil di Dashboard. Cek: `sudo itinv-domain --status`.

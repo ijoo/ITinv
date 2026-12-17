@@ -19,6 +19,7 @@ import { qs } from './page';
 import { backupPath, createBackup, formatBytes, restoreBackup, saveUpload } from './backup';
 import { driveBackup, driveDisconnect, driveSaveSchedule, driveState, scheduleText } from './drive';
 import { errorText, logEvent } from './log';
+import { EMAIL_RE, SSL_ACTION_LABEL, cleanDomain, privateIpv4, sslRequest, validDomain, validIpv4, type SslAction } from './ssl';
 
 export interface ActionCtx {
   path: string; // mis. /admin/laptops
@@ -214,6 +215,7 @@ const handlers: Record<string, Handler> = {
 
   '/admin/identity': async (c) => {
     requirePin(c);
+    if (c.form.section === 'ssl') return sslAction(c);
     const appName = clean(c.form.app_name, 60);
     const school = clean(c.form.school_name, 80);
     const location = clean(c.form.school_location, 60);
@@ -366,6 +368,56 @@ const handlers: Record<string, Handler> = {
   },
   '/admin/bulk-delete': bulkAction,
 };
+
+/** Pengaturan > Identitas & SSL: antrekan permintaan untuk itinv-domain (root, lewat itinv-ssl.path). */
+async function sslAction(c: ActionCtx): Promise<string> {
+  const back = '/admin/identity#ssl';
+  const action = str(c.form.action) as SslAction;
+  if (!SSL_ACTION_LABEL[action] || action === ('invalid' as SslAction)) {
+    await setFlash('Aksi tidak dikenal.', 'danger');
+    return back;
+  }
+  const data: Record<string, unknown> = {};
+  if (action === 'apply') {
+    const domain = cleanDomain(str(c.form.domain));
+    const ip = str(c.form.ip).trim();
+    const email = str(c.form.email).trim();
+    const ssl = c.form.ssl === '1';
+    const primary = str(c.form.primary) === 'ip' ? 'ip' : 'domain';
+    const err = (m: string) => { throw new InventoryError(m); };
+    try {
+      if (!domain && !ip) err('Isi domain atau alamat IP.');
+      if (domain && !validDomain(domain)) err('Domain tidak valid, contoh: it.sekolah.sch.id');
+      if (ip && !validIpv4(ip)) err('Alamat IP tidak valid (IPv4), contoh: 203.0.113.10');
+      if (ip && ssl && privateIpv4(ip)) err(`${ip} adalah IP privat; Let's Encrypt hanya memberi sertifikat untuk IP publik.`);
+      if (email && (email.length > 120 || !EMAIL_RE.test(email))) err('Email tidak valid.');
+    } catch (e) {
+      await setFlash(errorText(e), 'danger');
+      return back;
+    }
+    const hosts = primary === 'ip' ? [ip, domain] : [domain, ip];
+    data.hosts = hosts.filter(Boolean);
+    data.email = email;
+    data.ssl = ssl;
+    await settingSet('ssl_domain', domain);
+    await settingSet('ssl_ip', ip);
+    await settingSet('ssl_email', email);
+    await settingSet('ssl_primary', primary);
+    await settingSet('ssl_enabled', ssl ? '1' : '0');
+  }
+  try {
+    sslRequest(action, data);
+  } catch (e) {
+    await setFlash(errorText(e), 'danger');
+    return back;
+  }
+  await logEvent('info', 'ssl', 'Permintaan dikirim: ' + SSL_ACTION_LABEL[action]
+    + (action === 'apply' ? ` (${(data.hosts as string[]).join(', ')}${data.ssl ? ', HTTPS' : ', tanpa HTTPS'})` : ''));
+  await setFlash(action === 'apply'
+    ? 'Permintaan dikirim. Proses berjalan di server (bisa 1–2 menit); halaman ini memuat ulang sendiri.'
+    : 'Permintaan dikirim.');
+  return back;
+}
 
 function requirePin(c: ActionCtx): void {
   if (c.session.kind !== 'pin') throw new InventoryError('Halaman itu hanya bisa dibuka dengan login PIN admin.');

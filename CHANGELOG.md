@@ -3,6 +3,17 @@
 Setiap perubahan menaikkan versi di `package.json` (SemVer: perbaikan = patch, fitur = minor, perubahan
 yang perlu langkah manual = major) dan diberi tag git `vX.Y.Z`. Versi tampil di topbar admin dan `/api/health`.
 
+## 2.6.0 — 2026-12-17
+- Menu **Pengaturan > Identitas & SSL** (sebelumnya Identitas): selain nama aplikasi/sekolah, kini bisa mengatur
+  **alamat situs (domain dan/atau IP publik), alamat utama, email Let's Encrypt, dan HTTPS** dari web, melihat
+  sertifikat yang dipakai (nama, penerbit, berlaku sampai), menyalakan / mematikan **perpanjangan otomatis**, dan
+  **cek & perpanjang sekarang**. Hasil proses (termasuk pesan dari Certbot) tampil di halaman yang memuat ulang sendiri.
+- Cara kerja: aplikasi menulis permintaan ke `/var/lib/itinv/ssl-request`; `itinv-ssl.path` (systemd, root)
+  menjalankan `itinv-domain --apply-request`, yang memvalidasi ulang isinya. Dipasang oleh `deploy/post-update.sh`.
+- `itinv-domain`: menerima beberapa alamat sekaligus (`itinv-domain 203.0.113.10 it.sekolah.sch.id`, yang pertama =
+  alamat utama), `--auto-renew on|off`; bila sertifikat baru gagal, konfigurasi HTTPS lama tetap dipakai (tidak
+  turun ke HTTP); `--renew` mengembalikan status gagal bila perpanjangan gagal.
+
 ## 2.5.0 — 2026-12-17
 - **SSL untuk alamat IP**: `sudo itinv-domain ip` (IP publik dideteksi) atau `sudo itinv-domain 203.0.113.10`.
   Let's Encrypt memberi sertifikat IP berumur ±6 hari (profil `shortlived`); diperpanjang otomatis.

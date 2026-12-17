@@ -1,0 +1,8 @@
+[Unit]
+Description=Terapkan permintaan alamat / SSL dari halaman Pengaturan ITinv (itinv-domain --apply-request)
+After=network-online.target nginx.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/itinv-domain --apply-request
+TimeoutStartSec=15min
