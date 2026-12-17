@@ -14,6 +14,15 @@ const STATE: Record<ServiceState, [string, string]> = {
   missing: ['Tidak terpasang', 'text-bg-secondary'],
 };
 
+/** Laju jaringan dalam bit per detik (satuan yang biasa dipakai untuk koneksi internet). */
+function rate(bytesPerSec: number): string {
+  const b = bytesPerSec * 8;
+  if (b < 1000) return Math.round(b) + ' bps';
+  if (b < 1e6) return (b / 1e3).toFixed(1) + ' Kbps';
+  if (b < 1e9) return (b / 1e6).toFixed(1) + ' Mbps';
+  return (b / 1e9).toFixed(2) + ' Gbps';
+}
+
 function Bar({ u, text }: { u: Usage; text?: string }) {
   const color = u.pct >= 90 ? 'bg-danger' : u.pct >= 75 ? 'bg-warning' : 'bg-success';
   return (
@@ -64,12 +73,26 @@ export function ServerPanel({ info, admin }: { info: ServerInfo; admin: boolean 
         </div>
         <div className="col-md-6 col-xl-3">
           <div className="card h-100">
-            <div className="card-header"><i className="ri-hard-drive-2-line me-1" />Penyimpanan</div>
+            <div className="card-header"><i className="ri-hard-drive-2-line me-1" />Penyimpanan &amp; Jaringan</div>
             <div className="card-body">
               {info.disks.length ? info.disks.map((u) => <Bar key={u.label} u={u} />) : <p className="text-secondary small">Tidak terbaca.</p>}
               <div className="small text-secondary">
                 Database: {info.dbSize === null ? '-' : formatBytes(info.dbSize)} · Backup lokal: {b.count} file ({formatBytes(b.totalSize)})
               </div>
+              <hr />
+              {!info.net.length ? <p className="small text-secondary mb-0">Jaringan: tidak terbaca.</p> : info.net.map((n) => (
+                <div className="small mb-2" key={n.name}>
+                  <div className="d-flex justify-content-between">
+                    <span className="fw-semibold">Jaringan {n.name}</span>
+                    {n.ip ? <span className="text-secondary">{n.ip}</span> : null}
+                  </div>
+                  <div className="d-flex justify-content-between">
+                    <span><i className="ri-arrow-down-line text-success" /> Unduh {rate(n.rxRate)}</span>
+                    <span><i className="ri-arrow-up-line text-primary" /> Unggah {rate(n.txRate)}</span>
+                  </div>
+                  <div className="text-secondary">Sejak server hidup: diterima {formatBytes(n.rxTotal)} · dikirim {formatBytes(n.txTotal)}</div>
+                </div>
+              ))}
             </div>
           </div>
         </div>

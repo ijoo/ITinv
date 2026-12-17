@@ -11,6 +11,7 @@ import { value } from '@/lib/db';
 const run = promisify(execFile);
 
 export type Usage = { label: string; total: number; used: number; pct: number };
+export type NetIf = { name: string; ip: string; rxRate: number; txRate: number; rxTotal: number; txTotal: number };
 export type ServiceState = 'running' | 'off' | 'failed' | 'missing';
 export type Service = { label: string; unit: string; state: ServiceState; detail: string };
 export type ServerInfo = {
@@ -21,6 +22,7 @@ export type ServerInfo = {
   cpus: number;
   cpuModel: string;
   cpuPct: number | null; // pemakaian CPU semua core, diukur ±0,5 detik
+  net: NetIf[];
   ram: Usage | null;
   swap: Usage | null;
   disks: Usage[];
@@ -42,20 +44,48 @@ function usage(label: string, total: number, used: number): Usage {
   return { label, total, used, pct: total > 0 ? Math.round((used / total) * 100) : 0 };
 }
 
-/** Pemakaian CPU total (%) dari dua cuplikan /proc/stat berjarak `ms`. */
-async function cpuUsage(ms = 500): Promise<number | null> {
-  const read = () => {
-    const f = readText('/proc/stat').split('\n')[0].trim().split(/\s+/).slice(1).map(Number);
-    if (f.length < 4) return null;
-    const idle = f[3] + (f[4] || 0); // idle + iowait
-    return { idle, total: f.reduce((a, b) => a + b, 0) };
-  };
-  const a = read();
-  if (!a) return null;
+type CpuTick = { idle: number; total: number };
+type NetTick = Map<string, { rx: number; tx: number }>;
+
+function cpuTick(): CpuTick | null {
+  const f = readText('/proc/stat').split('\n')[0].trim().split(/\s+/).slice(1).map(Number);
+  if (f.length < 4) return null;
+  return { idle: f[3] + (f[4] || 0), total: f.reduce((a, b) => a + b, 0) }; // idle + iowait
+}
+
+/** Byte diterima / dikirim per antarmuka fisik dari /proc/net/dev (tanpa lo, docker, veth, bridge). */
+function netTick(): NetTick {
+  const out: NetTick = new Map();
+  for (const line of readText('/proc/net/dev').split('\n').slice(2)) {
+    const m = /^\s*([^:]+):\s*(.*)$/.exec(line);
+    if (!m || /^(lo|docker|veth|br-|virbr|tun|tap)/.test(m[1])) continue;
+    const f = m[2].trim().split(/\s+/).map(Number);
+    out.set(m[1], { rx: f[0], tx: f[8] });
+  }
+  return out;
+}
+
+function ipv4(name: string): string {
+  return os.networkInterfaces()[name]?.find((a) => a.family === 'IPv4' && !a.internal)?.address ?? '';
+}
+
+/** Dua cuplikan /proc/stat dan /proc/net/dev berjarak `ms`: pemakaian CPU (%) dan laju jaringan (byte/detik). */
+async function sample(ms = 500): Promise<{ cpuPct: number | null; net: NetIf[] }> {
+  const c1 = cpuTick(), n1 = netTick(), t1 = performance.now();
   await new Promise((r) => setTimeout(r, ms));
-  const b = read();
-  if (!b || b.total <= a.total) return null;
-  return Math.max(0, Math.min(100, Math.round((1 - (b.idle - a.idle) / (b.total - a.total)) * 100)));
+  const c2 = cpuTick(), n2 = netTick(), sec = (performance.now() - t1) / 1000;
+  const cpuPct = c1 && c2 && c2.total > c1.total
+    ? Math.max(0, Math.min(100, Math.round((1 - (c2.idle - c1.idle) / (c2.total - c1.total)) * 100))) : null;
+  const net: NetIf[] = [];
+  for (const [name, b] of n2) {
+    const a = n1.get(name);
+    net.push({
+      name, ip: ipv4(name), rxTotal: b.rx, txTotal: b.tx,
+      rxRate: a ? Math.max(0, (b.rx - a.rx) / sec) : 0, txRate: a ? Math.max(0, (b.tx - a.tx) / sec) : 0,
+    });
+  }
+  // Antarmuka dengan lalu lintas terbanyak lebih dulu; yang belum pernah dipakai disembunyikan.
+  return { cpuPct, net: net.filter((x) => x.rxTotal + x.txTotal > 0).sort((x, y) => y.rxTotal + y.txTotal - (x.rxTotal + x.txTotal)) };
 }
 
 function memInfo(): { ram: Usage | null; swap: Usage | null } {
@@ -156,10 +186,10 @@ export async function serverInfo(): Promise<ServerInfo> {
     ['Firewall (ufw)', 'ufw.service'],
   ];
   const props = ['LoadState', 'ActiveState', 'SubState', 'ActiveEnterTimestamp', 'Result'];
-  const [show, timer, cpuPct, dbSize] = await Promise.all([
+  const [show, timer, { cpuPct, net }, dbSize] = await Promise.all([
     systemdShow([...wanted.map((w) => w[1]), 'itinv-backup.service'], props),
     backupTimer(),
-    cpuUsage(),
+    sample(),
     value<string>('SELECT pg_database_size(current_database())::text').then((v) => (v === null ? null : Number(v))).catch(() => null),
   ]);
 
@@ -198,6 +228,7 @@ export async function serverInfo(): Promise<ServerInfo> {
     cpus: os.cpus().length,
     cpuModel: os.cpus()[0]?.model.replace(/\s+/g, ' ').trim() ?? '',
     cpuPct,
+    net,
     ram,
     swap,
     disks: disks(),
