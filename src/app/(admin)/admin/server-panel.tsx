@@ -14,15 +14,6 @@ const STATE: Record<ServiceState, [string, string]> = {
   missing: ['Tidak terpasang', 'text-bg-secondary'],
 };
 
-/** Laju jaringan dalam bit per detik (satuan yang biasa dipakai untuk koneksi internet). */
-function rate(bytesPerSec: number): string {
-  const b = bytesPerSec * 8;
-  if (b < 1000) return Math.round(b) + ' bps';
-  if (b < 1e6) return (b / 1e3).toFixed(1) + ' Kbps';
-  if (b < 1e9) return (b / 1e6).toFixed(1) + ' Mbps';
-  return (b / 1e9).toFixed(2) + ' Gbps';
-}
-
 function Bar({ u, text }: { u: Usage; text?: string }) {
   const color = u.pct >= 90 ? 'bg-danger' : u.pct >= 75 ? 'bg-warning' : 'bg-success';
   return (
@@ -55,48 +46,25 @@ export function ServerPanel({ info, admin }: { info: ServerInfo; admin: boolean 
         </span>
       </div>
       <div className="row g-3 mb-3">
-        <div className="col-md-6 col-xl-3">
+        <div className="col-lg-4">
           <div className="card h-100">
-            <div className="card-header"><i className="ri-cpu-line me-1" />CPU &amp; Memori</div>
+            <div className="card-header"><i className="ri-cpu-line me-1" />CPU</div>
             <div className="card-body">
               {info.cpuPct === null ? <p className="text-secondary small">CPU: tidak terbaca.</p>
                 : <Bar u={{ label: 'CPU', total: 100, used: info.cpuPct, pct: info.cpuPct }} text={`${info.cpus} core`} />}
               {info.ram ? <Bar u={info.ram} /> : <p className="text-secondary small">Tidak terbaca.</p>}
-              {info.swap ? <Bar u={info.swap} /> : <p className="small text-secondary mb-3">Swap: tidak ada.</p>}
+              {info.swap ? <Bar u={info.swap} /> : null}
+              {info.disks.map((u) => <Bar key={u.label} u={u} />)}
               <div className="small text-secondary">
                 Beban rata-rata (1 / 5 / 15 mnt): {info.load.map((x) => x.toFixed(2)).join(' / ')}
                 {info.cpuModel ? <div>{info.cpuModel}</div> : null}
-                <div>Dipakai aplikasi ITinv: {formatBytes(info.appRss)}</div>
+                <div>Dipakai aplikasi ITinv: {formatBytes(info.appRss)}{info.swap ? null : ' · Swap: tidak ada'}</div>
+                <div>Database: {info.dbSize === null ? '-' : formatBytes(info.dbSize)} · Backup lokal: {b.count} file ({formatBytes(b.totalSize)})</div>
               </div>
             </div>
           </div>
         </div>
-        <div className="col-md-6 col-xl-3">
-          <div className="card h-100">
-            <div className="card-header"><i className="ri-hard-drive-2-line me-1" />Penyimpanan &amp; Jaringan</div>
-            <div className="card-body">
-              {info.disks.length ? info.disks.map((u) => <Bar key={u.label} u={u} />) : <p className="text-secondary small">Tidak terbaca.</p>}
-              <div className="small text-secondary">
-                Database: {info.dbSize === null ? '-' : formatBytes(info.dbSize)} · Backup lokal: {b.count} file ({formatBytes(b.totalSize)})
-              </div>
-              <hr />
-              {!info.net.length ? <p className="small text-secondary mb-0">Jaringan: tidak terbaca.</p> : info.net.map((n) => (
-                <div className="small mb-2" key={n.name}>
-                  <div className="d-flex justify-content-between">
-                    <span className="fw-semibold">Jaringan {n.name}</span>
-                    {n.ip ? <span className="text-secondary">{n.ip}</span> : null}
-                  </div>
-                  <div className="d-flex justify-content-between">
-                    <span><i className="ri-arrow-down-line text-success" /> Unduh {rate(n.rxRate)}</span>
-                    <span><i className="ri-arrow-up-line text-primary" /> Unggah {rate(n.txRate)}</span>
-                  </div>
-                  <div className="text-secondary">Sejak server hidup: diterima {formatBytes(n.rxTotal)} · dikirim {formatBytes(n.txTotal)}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-        <div className="col-md-6 col-xl-3">
+        <div className="col-lg-4">
           <div className="card h-100">
             <div className="card-header"><i className="ri-server-line me-1" />Layanan</div>
             <ul className="list-group list-group-flush">
@@ -113,7 +81,7 @@ export function ServerPanel({ info, admin }: { info: ServerInfo; admin: boolean 
             </ul>
           </div>
         </div>
-        <div className="col-md-6 col-xl-3">
+        <div className="col-lg-4">
           <div className="card h-100">
             <div className="card-header d-flex justify-content-between align-items-center">
               <span><i className="ri-database-2-line me-1" />Backup</span>
