@@ -171,6 +171,14 @@ window.Ipeka = (function () {
     var flash = document.querySelector('[data-flash]');
     if (flash) { toast(flash.dataset.flash, flash.dataset.flashType); }
   }
+  // Tema Otomatis: ikuti perubahan terang/gelap perangkat saat halaman terbuka (nilai awal dipasang skrip di <head>).
+  var root = document.documentElement;
+  if (root.dataset.color === 'auto' && window.matchMedia) {
+    var dark = window.matchMedia('(prefers-color-scheme: dark)');
+    var apply = function () { if (dark.matches) { root.setAttribute('data-bs-theme', 'dark'); } else { root.removeAttribute('data-bs-theme'); } };
+    apply();
+    if (dark.addEventListener) { dark.addEventListener('change', apply); }
+  }
   // Skrip dimuat setelah halaman siap (Next.js afterInteractive), jadi DOMContentLoaded mungkin sudah lewat.
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }
 

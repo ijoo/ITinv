@@ -62,7 +62,7 @@ export default async function IdentityPage() {
                   <select className="form-select" id="id-theme" name="ui_theme" defaultValue={theme}>
                     {Object.entries(THEMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                   </select>
-                  <div className="form-text">Modern: dashboard, halaman login, form, konfirmasi, dan notifikasi bergaya baru. Klasik: tampilan sebelum v2.8.0.</div>
+                  <div className="form-text">Modern: dashboard, halaman login, form, konfirmasi, dan notifikasi bergaya baru. Kompak: Modern dengan jarak lebih rapat, lebih banyak baris muat di layar. Gelap: Modern dengan latar gelap. Otomatis: terang atau gelap mengikuti pengaturan perangkat. Klasik: tampilan sebelum v2.8.0.</div>
                 </div>
                 <button className="btn btn-primary" type="submit">Simpan</button>
               </form>

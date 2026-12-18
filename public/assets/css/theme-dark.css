@@ -1,0 +1,194 @@
+/*
+ * Tema Modern Gelap / Otomatis (v2.11.0). Hanya berlaku bila <html data-bs-theme="dark">, yang dipasang oleh tema
+ * "Modern Gelap", atau oleh tema "Modern Otomatis" bila perangkat memakai mode gelap (lib/theme.ts). Bootstrap
+ * sendiri sudah menggelapkan tabel, form, dropdown, dan modal; file ini menimpa warna IPEKA, kartu, sidebar,
+ * popup modern, dashboard modern, dan login modern. File terang (ipeka.css, popup.css, ...) tidak diubah, jadi
+ * tema Modern dan Klasik tetap persis seperti sebelumnya. Halaman cetak tidak memakai atribut ini: tetap terang.
+ */
+
+html[data-bs-theme="dark"] {
+  --ipd-bg: #0B1220;
+  --ipd-surface: #121B2E;
+  --ipd-surface-2: #172238;
+  --ipd-hover: #1C2A44;
+  --ipd-line: #24324A;
+  --ipd-line-strong: #33435F;
+  --ipd-text: #D6DDE8;
+  --ipd-heading: #E8EEF7;
+  --ipd-muted: #93A1B5;
+  --ipd-accent: #8DBBF2;
+  --ipd-accent-hover: #B3D2F7;
+
+  color-scheme: dark;
+  /* Token IPEKA yang dipakai sebagai warna teks/permukaan. --ip-primary tetap biru IPEKA (tombol, bar). */
+  --ip-navy: var(--ipd-heading);
+  --ip-text: var(--ipd-text);
+  --ip-text-muted: var(--ipd-muted);
+  --ip-primary-surface: #16305A;
+  --ip-primary-border: #2D4F82;
+
+  --bs-body-bg: var(--ipd-bg);
+  --bs-body-bg-rgb: 11, 18, 32;
+  --bs-body-color: var(--ipd-text);
+  --bs-body-color-rgb: 214, 221, 232;
+  --bs-emphasis-color: var(--ipd-heading);
+  --bs-secondary-color: var(--ipd-muted);
+  --bs-secondary-bg: var(--ipd-surface-2);
+  --bs-tertiary-bg: var(--ipd-surface-2);
+  --bs-border-color: var(--ipd-line-strong);
+  --bs-border-color-translucent: rgba(214, 221, 232, .12);
+  --bs-link-color: var(--ipd-accent);
+  --bs-link-color-rgb: 141, 187, 242;
+  --bs-link-hover-color: var(--ipd-accent-hover);
+  --bs-link-hover-color-rgb: 179, 210, 247;
+  --bs-primary-text-emphasis: var(--ipd-accent);
+  --bs-primary-bg-subtle: #16305A;
+  --bs-primary-border-subtle: #2D4F82;
+  --bs-success-text-emphasis: #6CCB8F;
+  --bs-success-bg-subtle: #10301F;
+  --bs-success-border-subtle: #1E5534;
+  --bs-danger-text-emphasis: #F3978F;
+  --bs-danger-bg-subtle: #3A1512;
+  --bs-danger-border-subtle: #6A2620;
+  --bs-warning-text-emphasis: #FFD84D;
+  --bs-warning-bg-subtle: #33290A;
+  --bs-warning-border-subtle: #5E4C10;
+  --bs-info-text-emphasis: #7CC6EA;
+  --bs-info-bg-subtle: #0E2A3A;
+  --bs-info-border-subtle: #1C4C66;
+  --bs-focus-ring-color: rgba(141, 187, 242, .3);
+}
+
+/* ------------------------------------------------------------------ dasar */
+html[data-bs-theme="dark"] .card {
+  --bs-card-bg: var(--ipd-surface);
+  --bs-card-border-color: var(--ipd-line);
+  box-shadow: none;
+}
+html[data-bs-theme="dark"] .card-header { --bs-card-cap-bg: var(--ipd-surface); border-bottom-color: var(--ipd-line); }
+html[data-bs-theme="dark"] .list-group { --bs-list-group-bg: var(--ipd-surface); --bs-list-group-border-color: var(--ipd-line); }
+html[data-bs-theme="dark"] .table { --bs-table-color: var(--ipd-text); --bs-table-border-color: var(--ipd-line); }
+html[data-bs-theme="dark"] .table-hover > tbody > tr:hover > * { --bs-table-hover-bg: rgba(141, 187, 242, .06); --bs-table-hover-color: var(--ipd-heading); }
+html[data-bs-theme="dark"] .table-light { --bs-table-bg: var(--ipd-surface-2); --bs-table-color: var(--ipd-text); --bs-table-border-color: var(--ipd-line); }
+html[data-bs-theme="dark"] .bg-white, html[data-bs-theme="dark"] .bg-light { background-color: var(--ipd-surface-2) !important; }
+html[data-bs-theme="dark"] .text-dark { color: var(--ipd-heading) !important; }
+html[data-bs-theme="dark"] .text-primary { color: var(--ipd-accent) !important; }
+html[data-bs-theme="dark"] .text-bg-light { color: var(--ipd-text) !important; background-color: var(--ipd-surface-2) !important; }
+html[data-bs-theme="dark"] .text-bg-primary, html[data-bs-theme="dark"] .bg-primary { background-color: #034EA2 !important; color: #fff !important; }
+html[data-bs-theme="dark"] .border { border-color: var(--ipd-line-strong) !important; }
+html[data-bs-theme="dark"] .form-control:focus, html[data-bs-theme="dark"] .form-select:focus {
+  border-color: #4F8FDB;
+  box-shadow: 0 0 0 .2rem rgba(141, 187, 242, .25);
+}
+html[data-bs-theme="dark"] .form-check-input:checked { background-color: #2F7AD6; border-color: #2F7AD6; }
+html[data-bs-theme="dark"] .page-link { color: var(--ipd-accent); }
+html[data-bs-theme="dark"] .active > .page-link, html[data-bs-theme="dark"] .page-link.active { color: #fff; }
+html[data-bs-theme="dark"] .nav-tabs { --bs-nav-tabs-link-active-bg: var(--ipd-surface); --bs-nav-tabs-link-active-border-color: var(--ipd-line) var(--ipd-line) var(--ipd-surface); --bs-nav-tabs-border-color: var(--ipd-line); }
+html[data-bs-theme="dark"] .nav-pills { --bs-nav-pills-link-active-bg: #034EA2; }
+html[data-bs-theme="dark"] .nav-link { --bs-nav-link-color: var(--ipd-accent); --bs-nav-link-hover-color: var(--ipd-accent-hover); }
+
+/* Tombol: primer tetap biru IPEKA, yang berwarna teks primer dicerahkan agar terbaca di latar gelap. */
+html[data-bs-theme="dark"] .btn-outline-primary {
+  --bs-btn-color: var(--ipd-accent); --bs-btn-border-color: #3F78C2;
+  --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #034EA2; --bs-btn-hover-border-color: #034EA2;
+  --bs-btn-active-color: #fff;
+}
+html[data-bs-theme="dark"] .btn-outline-secondary {
+  --bs-btn-color: var(--ipd-text); --bs-btn-border-color: var(--ipd-line-strong);
+  --bs-btn-hover-color: var(--ipd-heading); --bs-btn-hover-bg: var(--ipd-hover); --bs-btn-hover-border-color: #44567A;
+  --bs-btn-active-color: var(--ipd-heading); --bs-btn-active-bg: var(--ipd-hover); --bs-btn-active-border-color: #44567A;
+}
+html[data-bs-theme="dark"] .btn-light {
+  --bs-btn-color: var(--ipd-text); --bs-btn-bg: var(--ipd-surface-2); --bs-btn-border-color: var(--ipd-line-strong);
+  --bs-btn-hover-color: var(--ipd-heading); --bs-btn-hover-bg: var(--ipd-hover); --bs-btn-hover-border-color: #44567A;
+  --bs-btn-active-color: var(--ipd-heading); --bs-btn-active-bg: var(--ipd-hover); --bs-btn-active-border-color: #44567A;
+}
+html[data-bs-theme="dark"] .btn-outline-danger { --bs-btn-color: #F3978F; --bs-btn-border-color: #8F3A33; --bs-btn-hover-color: #fff; }
+html[data-bs-theme="dark"] .btn-outline-success { --bs-btn-color: #6CCB8F; --bs-btn-border-color: #2C6B43; --bs-btn-hover-color: #fff; }
+html[data-bs-theme="dark"] .btn-link { --bs-btn-color: var(--ipd-accent); --bs-btn-hover-color: var(--ipd-accent-hover); }
+
+/* ------------------------------------------------------------------ kerangka admin */
+html[data-bs-theme="dark"] .ip-sidebar { background-color: #0E1A33 !important; border-right: 1px solid var(--ipd-line); }
+html[data-bs-theme="dark"] .ip-menu a:hover, html[data-bs-theme="dark"] .ip-menu-toggle:hover { background: #17284A; }
+html[data-bs-theme="dark"] .ip-menu a.active { background: #034EA2; }
+html[data-bs-theme="dark"] .ip-topbar { background: var(--ipd-surface); box-shadow: 0 1px 0 var(--ipd-line); }
+html[data-bs-theme="dark"] .ip-topbar .navbar-toggler, html[data-bs-theme="dark"] .ip-topbar .btn-close { filter: invert(1); }
+@media (max-width: 991.98px) {
+  html[data-bs-theme="dark"] .ip-sidebar.offcanvas-lg { --bs-offcanvas-bg: #0E1A33; }
+}
+html[data-bs-theme="dark"] .ip-stat-icon { background: #16305A; color: var(--ipd-accent); }
+
+/* Situs: autocomplete, langkah serah terima, lacak, aksi massal */
+html[data-bs-theme="dark"] .inv-ac-menu { background: var(--ipd-surface-2); border-color: var(--ipd-line-strong); box-shadow: 0 .5rem 1.25rem rgba(0, 0, 0, .45); }
+html[data-bs-theme="dark"] .inv-ac-item + .inv-ac-item, html[data-bs-theme="dark"] .inv-step + .inv-step { border-top-color: var(--ipd-line); }
+html[data-bs-theme="dark"] .inv-timeline-item::before { background: var(--ipd-surface); }
+html[data-bs-theme="dark"] .inv-step-title span { background: #034EA2; }
+
+/* ------------------------------------------------------------------ popup modern */
+html[data-bs-theme="dark"][data-theme="modern"] {
+  --ip-pop-line: var(--ipd-line);
+  --ip-pop-foot: var(--ipd-surface-2);
+  --ip-pop-scrim: rgba(3, 7, 15, .66);
+  --ip-pop-shadow: 0 24px 56px -16px rgba(0, 0, 0, .7), 0 0 0 1px var(--ipd-line);
+}
+html[data-bs-theme="dark"][data-theme="modern"] .modal-backdrop { --bs-backdrop-bg: #03070F; --bs-backdrop-opacity: .66; }
+html[data-bs-theme="dark"][data-theme="modern"] .modal-content { --bs-modal-bg: var(--ipd-surface); background: var(--ipd-surface); }
+html[data-bs-theme="dark"][data-theme="modern"] .modal-footer .btn-light,
+html[data-bs-theme="dark"][data-theme="modern"] .ip-swal .swal2-actions .btn-light { background: var(--ipd-surface); border-color: var(--ipd-line-strong); color: var(--ipd-text); }
+html[data-bs-theme="dark"][data-theme="modern"] .modal-footer .btn-light:hover,
+html[data-bs-theme="dark"][data-theme="modern"] .ip-swal .swal2-actions .btn-light:hover { background: var(--ipd-hover); border-color: #44567A; color: var(--ipd-heading); }
+html[data-bs-theme="dark"][data-theme="modern"] .modal-header .btn-close { filter: invert(1) grayscale(1) brightness(1.6); }
+html[data-bs-theme="dark"][data-theme="modern"] .modal-header .btn-close:hover { background-color: #2A3854; }
+html[data-bs-theme="dark"][data-theme="modern"] .ip-swal { background: var(--ipd-surface); }
+html[data-bs-theme="dark"][data-theme="modern"] .ip-swal .swal2-icon.swal2-warning { background: #3A2612; color: #F5A65B; }
+html[data-bs-theme="dark"][data-theme="modern"] .ip-swal .swal2-icon.swal2-error { background: #3A1512; color: #F3978F; }
+html[data-bs-theme="dark"][data-theme="modern"] .ip-swal .swal2-icon.swal2-success { background: #10301F; color: #6CCB8F; }
+html[data-bs-theme="dark"][data-theme="modern"] .ip-swal .swal2-icon.swal2-info,
+html[data-bs-theme="dark"][data-theme="modern"] .ip-swal .swal2-icon.swal2-question { background: #16305A; color: var(--ipd-accent); }
+html[data-bs-theme="dark"][data-theme="modern"] .ip-swal-error { background: #3A1512 !important; color: #F3978F !important; }
+html[data-bs-theme="dark"][data-theme="modern"] .ip-toast { background: var(--ipd-surface-2); border-color: var(--ipd-line-strong); box-shadow: 0 12px 32px -12px rgba(0, 0, 0, .7); }
+html[data-bs-theme="dark"][data-theme="modern"] .ip-toast-success .ip-toast-icon { background: #10301F; color: #6CCB8F; }
+html[data-bs-theme="dark"][data-theme="modern"] .ip-toast-danger .ip-toast-icon { background: #3A1512; color: #F3978F; }
+html[data-bs-theme="dark"][data-theme="modern"] .ip-toast-warning .ip-toast-icon { background: #33290A; color: #FFD84D; }
+html[data-bs-theme="dark"][data-theme="modern"] .ip-toast-info .ip-toast-icon { background: #16305A; color: var(--ipd-accent); }
+html[data-bs-theme="dark"][data-theme="modern"] .ip-toast-close:hover { background: var(--ipd-hover); }
+
+/* ------------------------------------------------------------------ dashboard modern */
+html[data-bs-theme="dark"] .ip-dash {
+  --dash-line: var(--ipd-line);
+  --dash-soft: var(--ipd-surface-2);
+  --dash-ok: #6CCB8F;
+  --dash-warn: #F5A65B;
+  --dash-danger: #F3978F;
+  --dash-muted: var(--ipd-muted);
+  --seg-assigned: #3F86DB;
+  --seg-available: #22A55A;
+  --seg-other: #5D6B82;
+}
+html[data-bs-theme="dark"] .ip-dash-card { background: var(--ipd-surface); box-shadow: none; }
+html[data-bs-theme="dark"] .ip-dash-title i { background: #16305A; color: var(--ipd-accent); }
+html[data-bs-theme="dark"] .ip-dash-pill.is-ok { background: #10301F; }
+html[data-bs-theme="dark"] .ip-dash-pill.is-danger { background: #3A1512; }
+html[data-bs-theme="dark"] .ip-dash-track, html[data-bs-theme="dark"] .ip-dash-stack { background: #22304A; }
+html[data-bs-theme="dark"] .ip-dash-track > span { background: #3F86DB; }
+html[data-bs-theme="dark"] .ip-dash-services .is-muted,
+html[data-bs-theme="dark"] .ip-dash-list .is-zero a > span:last-child { color: #6B7A91; }
+html[data-bs-theme="dark"] .ip-dash-people a:hover { background: var(--ipd-hover); }
+html[data-bs-theme="dark"] .ip-dash a:focus-visible { outline-color: var(--ipd-accent); }
+html[data-bs-theme="dark"][data-theme="modern"] .ip-content > .alert-danger { background: #2A1210; border-color: #6A2620; color: #F7B4AD; }
+html[data-bs-theme="dark"][data-theme="modern"] .ip-content > .alert-warning { background: #2A230C; border-color: #5E4C10; color: #F5D774; }
+html[data-bs-theme="dark"][data-theme="modern"] .ip-content > .alert .btn-light { background: var(--ipd-surface); border-color: var(--ipd-line-strong); color: var(--ipd-text); }
+html[data-bs-theme="dark"] .alert-link { color: inherit; }
+
+/* ------------------------------------------------------------------ login modern */
+html[data-bs-theme="dark"] .ip-signin { --ip-signin-line: var(--ipd-line-strong); background: var(--ipd-bg); }
+html[data-bs-theme="dark"] .ip-signin-google { background: var(--ipd-surface-2); color: var(--ipd-heading); box-shadow: none; }
+html[data-bs-theme="dark"] .ip-signin-google:hover { background: var(--ipd-hover); border-color: #44567A; color: var(--ipd-heading); box-shadow: none; }
+html[data-bs-theme="dark"] .ip-signin-more > summary::after { background: var(--ipd-line); }
+html[data-bs-theme="dark"] .ip-signin-more > summary:hover span { color: var(--ipd-accent); }
+html[data-bs-theme="dark"] .ip-signin-pin-input { background: var(--ipd-surface-2); }
+html[data-bs-theme="dark"] .ip-signin-pin-input:focus { background: var(--ipd-surface); }
+html[data-bs-theme="dark"] .ip-signin-pin-input::placeholder { color: #5D6B82; }
+@media (max-width: 991.98px) {
+  html[data-bs-theme="dark"] .ip-signin-panel { background: var(--ipd-bg); }
+}

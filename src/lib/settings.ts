@@ -1,5 +1,6 @@
 // Pengaturan yang disimpan di tabel settings (diubah lewat wizard setup dan menu Pengaturan).
 import { all, exec, value } from './db';
+import { THEMES } from './theme';
 
 export async function setting(key: string): Promise<string | null> {
   return value<string>('SELECT value FROM settings WHERE key = ?', [key]);
@@ -33,11 +34,12 @@ export async function identity(): Promise<Identity> {
 }
 
 /**
- * Tema tampilan: 'modern' (popup, halaman login, dan dashboard baru: css/popup.css, css/login.css, css/dashboard.css,
- * js/popup.js, components/login.tsx, admin/dashboard-modern.tsx) atau 'classic' (tampilan sebelum v2.8.0).
+ * Tema tampilan (daftar dan atribut <html>-nya di lib/theme.ts). Varian Modern memakai css/popup.css, css/login.css,
+ * css/dashboard.css, css/theme-dark.css, css/theme-compact.css, js/popup.js, components/login.tsx,
+ * admin/dashboard-modern.tsx; 'classic' = tampilan sebelum v2.8.0.
  * Dulu dua pengaturan terpisah (ui_popup, ui_login); nilainya dipakai bila ui_theme belum pernah disimpan.
  */
-export const THEMES: Record<string, string> = { modern: 'Modern', classic: 'Klasik' };
+export { THEMES };
 
 export async function uiTheme(): Promise<string> {
   try {

@@ -8,6 +8,7 @@ import { serverInfo } from '@/lib/server-info';
 import { ServerPanel } from './server-panel';
 import { logProblems } from '@/lib/log';
 import { uiTheme } from '@/lib/settings';
+import { isModern } from '@/lib/theme';
 import { ModernDashboard } from './dashboard-modern';
 
 type Card = [label: string, n: number, icon: string, url: string];
@@ -69,7 +70,7 @@ export default async function Dashboard() {
           </div>
         );
       })}
-      {theme === 'modern' ? <ModernDashboard server={server} admin={pin} stats={s} repairs={repairCounts} fleet={ASSIGN_CATS} /> : <>
+      {isModern(theme) ? <ModernDashboard server={server} admin={pin} stats={s} repairs={repairCounts} fleet={ASSIGN_CATS} /> : <>
       <ServerPanel info={server} admin={pin} />
       {cards.map(([group, list]) => (
         <div key={group}>

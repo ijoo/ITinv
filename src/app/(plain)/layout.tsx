@@ -2,14 +2,17 @@
 import Script from 'next/script';
 import { HeadLinks } from '@/components/head';
 import { asset } from '@/lib/page';
+import { uiTheme } from '@/lib/settings';
+import { themeAttrs } from '@/lib/theme';
 
 export const dynamic = 'force-dynamic';
 
-export default function PlainLayout({ children }: { children: React.ReactNode }) {
+export default async function PlainLayout({ children }: { children: React.ReactNode }) {
+  const theme = await uiTheme();
   return (
-    <html lang="id">
+    <html lang="id" {...themeAttrs(theme)} suppressHydrationWarning>
       <head>
-        <HeadLinks />
+        <HeadLinks theme={theme} />
       </head>
       <body>
         {children}

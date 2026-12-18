@@ -3,6 +3,13 @@
 Setiap perubahan menaikkan versi di `package.json` (SemVer: perbaikan = patch, fitur = minor, perubahan
 yang perlu langkah manual = major) dan diberi tag git `vX.Y.Z`. Versi tampil di topbar admin dan `/api/health`.
 
+## 2.11.0 — 2026-12-18
+- **Tiga tema baru** di Pengaturan > Identitas & SSL > Tema tampilan (semuanya varian Modern):
+  - **Modern Kompak**: jarak tabel, form, tombol, kartu, menu, dan popup dirapatkan; ukuran huruf tetap.
+  - **Modern Gelap**: latar gelap untuk semua halaman admin, login, popup, dan dashboard; tombol tetap biru IPEKA.
+  - **Modern Otomatis**: terang atau gelap mengikuti pengaturan perangkat, dan ikut berubah tanpa memuat ulang.
+- Halaman cetak (Serah Terima, FPP) tetap terang di semua tema. Modern dan Klasik tidak berubah.
+
 ## 2.10.0 — 2026-12-18
 - **Dashboard modern**:
   - Server: satu kartu dengan status keseluruhan ("Semua layanan normal" / "N layanan perlu dicek") dan tiga kolom:
