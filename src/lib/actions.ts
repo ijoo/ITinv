@@ -19,7 +19,7 @@ import { InventoryError, clean, int, isDate, own, str, today, validEmail } from 
 import { qs } from './page';
 import { backupPath, createBackup, formatBytes, restoreBackup, saveUpload } from './backup';
 import { driveBackup, driveDisconnect, driveSaveSchedule, driveState, scheduleText } from './drive';
-import { errorText, logEvent } from './log';
+import { errorText, logClear, logEvent, logMarkSeen } from './log';
 import { EMAIL_RE, SSL_ACTION_LABEL, cleanDomain, privateIpv4, sslRequest, validDomain, validIpv4, type SslAction } from './ssl';
 
 export interface ActionCtx {
@@ -375,6 +375,23 @@ const handlers: Record<string, Handler> = {
   },
   '/admin/bulk-delete': bulkAction,
   '/admin/trash': trashAction,
+  '/admin/logs': async (c) => {
+    requirePin(c);
+    const action = str(c.form.action);
+    if (action === 'seen') {
+      await logMarkSeen();
+      await setFlash('Log ditandai sudah dibaca. Peringatan di Dashboard muncul lagi hanya bila ada error baru.');
+      return str(c.form.back) === '/admin' ? '/admin' : '/admin/logs';
+    }
+    if (action === 'clear') {
+      const n = await logClear();
+      await logMarkSeen();
+      await logEvent('info', 'server', 'Log dikosongkan (' + n + ' catatan dihapus)');
+      await setFlash('Log dikosongkan (' + n + ' catatan dihapus).');
+      return '/admin/logs';
+    }
+    throw new InventoryError('Aksi tidak dikenal.');
+  },
 };
 
 /** Pengaturan > Trash: pulihkan (semua admin); hapus permanen dan kosongkan (khusus PIN). */
@@ -419,6 +436,7 @@ async function sslAction(c: ActionCtx): Promise<string> {
     const domain = cleanDomain(str(c.form.domain));
     const ip = str(c.form.ip).trim();
     const email = str(c.form.email).trim();
+    const proxy = c.form.ssl === 'proxy';
     const ssl = c.form.ssl === '1';
     const primary = str(c.form.primary) === 'ip' ? 'ip' : 'domain';
     const err = (m: string) => { throw new InventoryError(m); };
@@ -428,19 +446,20 @@ async function sslAction(c: ActionCtx): Promise<string> {
       if (ip && !validIpv4(ip)) err('Alamat IP tidak valid (IPv4), contoh: 203.0.113.10');
       if (ip && ssl && privateIpv4(ip)) err(`${ip} adalah IP privat; Let's Encrypt hanya memberi sertifikat untuk IP publik.`);
       if (email && (email.length > 120 || !EMAIL_RE.test(email))) err('Email tidak valid.');
+      if (proxy && !domain) err('Mode reverse proxy butuh domain (domain yang diteruskan aaPanel / Cloudflare ke server ini).');
     } catch (e) {
       await setFlash(errorText(e), 'danger');
       return back;
     }
-    const hosts = primary === 'ip' ? [ip, domain] : [domain, ip];
+    const hosts = proxy ? [domain, ip] : primary === 'ip' ? [ip, domain] : [domain, ip];
     data.hosts = hosts.filter(Boolean);
     data.email = email;
-    data.ssl = ssl;
+    data.ssl = proxy ? 'proxy' : ssl;
     await settingSet('ssl_domain', domain);
     await settingSet('ssl_ip', ip);
     await settingSet('ssl_email', email);
     await settingSet('ssl_primary', primary);
-    await settingSet('ssl_enabled', ssl ? '1' : '0');
+    await settingSet('ssl_enabled', proxy ? 'proxy' : ssl ? '1' : '0');
   }
   try {
     sslRequest(action, data);
@@ -449,7 +468,7 @@ async function sslAction(c: ActionCtx): Promise<string> {
     return back;
   }
   await logEvent('info', 'ssl', 'Permintaan dikirim: ' + SSL_ACTION_LABEL[action]
-    + (action === 'apply' ? ` (${(data.hosts as string[]).join(', ')}${data.ssl ? ', HTTPS' : ', tanpa HTTPS'})` : ''));
+    + (action === 'apply' ? ` (${(data.hosts as string[]).join(', ')}${data.ssl === 'proxy' ? ', HTTPS lewat reverse proxy' : data.ssl ? ', HTTPS' : ', tanpa HTTPS'})` : ''));
   await setFlash(action === 'apply'
     ? 'Permintaan dikirim. Proses berjalan di server (bisa 1–2 menit); halaman ini memuat ulang sendiri.'
     : 'Permintaan dikirim.');

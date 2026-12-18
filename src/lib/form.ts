@@ -1,5 +1,5 @@
 // Membaca kiriman form (termasuk nama bersarang "item[label]") dan memeriksa CSRF + asal permintaan.
-import { VIEWER_DENIED, getSession, safeEqual, type Session } from './auth';
+import { VIEWER_DENIED, appUrl, getSession, safeEqual, type Session } from './auth';
 import type { Row } from './inventory';
 
 /** FormData -> objek. "item[label]" menjadi { item: { label } }, "ids[]" menjadi array. */
@@ -25,7 +25,9 @@ export function sameOrigin(req: Request): boolean {
   if (!origin) return true; // beberapa browser lama tidak mengirim Origin; token CSRF tetap dicek
   const host = req.headers.get('x-forwarded-host') || req.headers.get('host') || '';
   try {
-    return new URL(origin).host === host;
+    const o = new URL(origin).host;
+    // Di belakang reverse proxy, Host yang sampai ke sini bisa IP LAN server; alamat resmi aplikasi tetap sah.
+    return o === host || o === new URL(appUrl()).host;
   } catch {
     return false;
   }

@@ -102,10 +102,28 @@ export async function logAll(f: LogFilter, limit = 50000): Promise<LogRow[]> {
     FROM app_logs ${w} ORDER BY at DESC, id DESC LIMIT ${limit}`, params);
 }
 
-/** Jumlah error dan peringatan 7 hari terakhir (ringkasan di halaman Log dan dashboard). */
-export async function logProblems(days = 7): Promise<{ error: number; warning: number }> {
+/** Waktu terakhir admin menandai log "sudah dibaca" (pengaturan log_seen_at). Peringatan dashboard hanya menghitung yang lebih baru. */
+const SEEN = "COALESCE((SELECT value::timestamptz FROM settings WHERE key = 'log_seen_at' AND value ~ '^[0-9]{4}-'), '-infinity'::timestamptz)";
+
+/**
+ * Jumlah error dan peringatan N hari terakhir (ringkasan di halaman Log dan dashboard).
+ * unread: hanya yang muncul setelah terakhir ditandai sudah dibaca (peringatan di dashboard bisa ditutup).
+ */
+export async function logProblems(days = 7, unread = false): Promise<{ error: number; warning: number }> {
   const { one } = await import('./db');
   const r = await one(`SELECT count(*) FILTER (WHERE level = 'error') AS error, count(*) FILTER (WHERE level = 'warning') AS warning
-    FROM app_logs WHERE at > now() - interval '${days | 0} days'`);
+    FROM app_logs WHERE at > now() - interval '${days | 0} days'${unread ? ' AND at > ' + SEEN : ''}`);
   return { error: Number(r?.error ?? 0), warning: Number(r?.warning ?? 0) };
+}
+
+/** Tandai semua log sampai sekarang sudah dibaca: peringatan di dashboard hilang sampai ada error baru. */
+export async function logMarkSeen(): Promise<void> {
+  const { settingSet } = await import('./settings');
+  await settingSet('log_seen_at', new Date().toISOString());
+}
+
+/** Kosongkan log. Mengembalikan jumlah catatan yang dihapus. */
+export async function logClear(): Promise<number> {
+  const { exec } = await import('./db');
+  return exec('DELETE FROM app_logs');
 }

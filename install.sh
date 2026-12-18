@@ -15,6 +15,8 @@
 #   --ssl              langsung pasang SSL Let's Encrypt saat instalasi (bawaan: tidak; SSL diaktifkan manual
 #                      lewat Pengaturan > Identitas & SSL atau: sudo itinv-domain DOMAIN|ip).
 #   --email EMAIL      email akun Let's Encrypt untuk --ssl (opsional).
+#   --proxy            HTTPS diurus reverse proxy lain (aaPanel, Cloudflare, Nginx Proxy Manager) yang meneruskan
+#                      --domain ke server ini; tanpa sertifikat di server ini. Butuh --domain.
 #   --repo URL         alamat git repo ITinv (bila tidak dijalankan dari folder clone).
 #   --branch NAMA      branch git (bawaan: main).
 #   --source FOLDER    salin kode dari folder lokal, bukan git clone.
@@ -47,6 +49,7 @@ PORT=3000
 DEPS_ONLY=0
 ASSUME_YES=0
 RESTORE=""
+PROXY=0
 
 c_blue=$'\e[1;34m'; c_green=$'\e[1;32m'; c_yellow=$'\e[1;33m'; c_red=$'\e[1;31m'; c_off=$'\e[0m'
 step() { echo; echo "${c_blue}==>${c_off} $*"; }
@@ -63,13 +66,14 @@ while [ $# -gt 0 ]; do
     --source) SOURCE=${2:-}; shift 2 ;;
     --ssl) SSL=1; shift ;;
     --no-ssl) SSL=0; shift ;; # bawaan sejak 2.7.0, tetap diterima
+    --proxy) PROXY=1; shift ;;
     --no-firewall) FIREWALL=0; shift ;;
     --timezone) TIMEZONE=${2:-}; shift 2 ;;
     --port) PORT=${2:-}; shift 2 ;;
     --restore) RESTORE=${2:-}; shift 2 ;;
     --deps-only) DEPS_ONLY=1; shift ;;
     -y|--yes) ASSUME_YES=1; shift ;;
-    -h|--help) sed -n '2,25p' "$0" 2>/dev/null || true; exit 0 ;;
+    -h|--help) sed -n '2,27p' "$0" 2>/dev/null || true; exit 0 ;;
     *) die "opsi tidak dikenal: $1 (lihat --help)" ;;
   esac
 done
@@ -127,6 +131,8 @@ if [ "$DEPS_ONLY" = 0 ]; then
   [ -n "$DOMAIN" ] || ask DOMAIN "Domain situs (kosongkan untuk memakai IP VPS)" ""
   DOMAIN=$(echo "$DOMAIN" | tr 'A-Z' 'a-z' | sed -E 's#^https?://##; s#/.*$##')
   if [ -n "$DOMAIN" ] && ! [[ "$DOMAIN" =~ ^[a-z0-9-]+(\.[a-z0-9-]+)+$ ]]; then die "domain tidak valid: $DOMAIN"; fi
+  if [ "$PROXY" = 1 ] && [ -z "$DOMAIN" ]; then die "--proxy butuh --domain (domain yang diteruskan reverse proxy ke server ini)"; fi
+  if [ "$PROXY" = 1 ]; then SSL=0; fi
   if [ "$SSL" = 1 ] && [ -z "$EMAIL" ]; then
     ask EMAIL "Email untuk Let's Encrypt (boleh kosong)" ""
   fi
@@ -226,8 +232,11 @@ SETUP_TOKEN=$(envget SETUP_TOKEN); [ -n "$SETUP_TOKEN" ] || SETUP_TOKEN=$(openss
 SCHEME=http
 # Install ulang: alamat HTTPS yang sudah jalan (diaktifkan manual sebelumnya) dipertahankan.
 OLD_URL=$(envget APP_URL)
-if [[ "$OLD_URL" == https://* ]] && [ -f /etc/letsencrypt/live/itinv/fullchain.pem ]; then
+SSL_MODE=$(envget SSL_MODE)
+if [[ "$OLD_URL" == https://* ]] && { [ -f /etc/letsencrypt/live/itinv/fullchain.pem ] || [ "$SSL_MODE" = proxy ]; }; then
   SCHEME=https; [ -n "$DOMAIN" ] || HOST=${OLD_URL#https://}
+else
+  SSL_MODE=""
 fi
 write_env() {
   umask 027
@@ -244,6 +253,7 @@ AUTH_SECRET=$AUTH_SECRET
 SETUP_TOKEN=$SETUP_TOKEN
 BACKUP_DIR=$BACKUP_DIR
 NEXT_TELEMETRY_DISABLED=1
+${SSL_MODE:+SSL_MODE=$SSL_MODE}
 EOF
   chown root:"$APP_USER" "$ENV_FILE"; chmod 0640 "$ENV_FILE"
 }
@@ -290,7 +300,7 @@ if [ -f "$NGINX_SITE" ] && grep -q 'ssl_certificate' "$NGINX_SITE" && [ "$SCHEME
 else
   NGINX_DEFAULT=""; [ -n "$DOMAIN" ] || NGINX_DEFAULT=" default_server"
   install -d -m 0755 /var/www/itinv-acme
-  sed -e "s#@SERVER_NAME@#${DOMAIN:-_}#g" -e "s#@PORT@#$PORT#g" -e "s#@DEFAULT@#$NGINX_DEFAULT#g" \
+  sed -e "s#@SERVER_NAME@#${DOMAIN:-_}#g" -e "s#@PORT@#$PORT#g" -e "s#@DEFAULT@#$NGINX_DEFAULT#g" -e "s#@REALIP@##g" \
     "$APP_DIR/deploy/nginx.conf" > "$NGINX_SITE"
   ln -sf "$NGINX_SITE" /etc/nginx/sites-enabled/itinv.conf
   if [ -z "$DOMAIN" ]; then rm -f /etc/nginx/sites-enabled/default; fi
@@ -310,7 +320,17 @@ if [ "$FIREWALL" = 1 ]; then
 fi
 
 # ------------------------------------------------------------------ SSL
-if [ "$SSL" = 1 ]; then
+# Install ulang di belakang reverse proxy: pasang lagi pengaturan proxy (nginx baru saja ditimpa).
+if [ "$PROXY" = 0 ] && [ "${SSL_MODE:-}" = proxy ]; then PROXY=1; DOMAIN=${DOMAIN:-$HOST}; fi
+if [ "$PROXY" = 1 ]; then
+  step "Mengatur alamat di belakang reverse proxy: https://$DOMAIN"
+  if /usr/local/sbin/itinv-domain "$DOMAIN" --proxy >/tmp/itinv-domain.log 2>&1; then
+    SCHEME=https; HOST=$DOMAIN
+    ok "alamat aplikasi https://$DOMAIN; arahkan reverse proxy ke http://<IP server ini>"
+  else
+    warn "gagal (lihat /tmp/itinv-domain.log). Ulangi: sudo itinv-domain $DOMAIN --proxy"
+  fi
+elif [ "$SSL" = 1 ]; then
   step "Memasang sertifikat SSL Let's Encrypt untuk ${DOMAIN:-IP publik VPS}"
   if [ -n "$DOMAIN" ]; then
     PUBLIC_IP=$(curl -fsS4 --max-time 5 https://api.ipify.org 2>/dev/null || true)

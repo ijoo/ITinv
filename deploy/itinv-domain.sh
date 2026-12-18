@@ -6,6 +6,9 @@
 #   sudo itinv-domain ip [EMAIL]                           IP publik VPS (dideteksi otomatis) + SSL
 #   sudo itinv-domain 203.0.113.10 [EMAIL]                 IP tertentu + SSL
 #   sudo itinv-domain HOST --no-ssl                        tanpa SSL (HTTP saja)
+#   sudo itinv-domain it.sekolah.sch.id --proxy            HTTPS diurus reverse proxy lain (aaPanel, Cloudflare,
+#                                                          Nginx Proxy Manager): tanpa sertifikat di server ini,
+#                                                          alamat aplikasi https://DOMAIN, IP asli dari X-Forwarded-For
 #   sudo itinv-domain --status                             lihat alamat & sertifikat sekarang
 #   sudo itinv-domain --renew                              perpanjang bila perlu (dijalankan itinv-certbot.timer)
 #   sudo itinv-domain --auto-renew on|off                  nyalakan / matikan perpanjangan otomatis
@@ -38,7 +41,7 @@ applog() { # applog LEVEL PESAN [DETAIL]
   curl -sS -m 10 -o /dev/null -X POST -H "X-Cron-Key: $key" -H 'Content-Type: application/json' --data "$body" "http://127.0.0.1:$PORT/api/cron/log" 2>/dev/null || true
 }
 die() { echo "itinv-domain: $*" >&2; exit 1; }
-usage() { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+usage() { sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 cert_end() { openssl x509 -enddate -noout -in "$LIVE/cert.pem" 2>/dev/null | cut -d= -f2; }
 
 is_ipv4() { [[ "$1" =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]] && [ "${BASH_REMATCH[1]}" -le 255 ] \
@@ -121,6 +124,7 @@ if act == "apply":
     for h in hosts: print(h)
     if email: print(email)
     if r.get("ssl") is False: print("--no-ssl")
+    if r.get("ssl") == "proxy": print("--proxy")
 elif act in ("renew", "auto_on", "auto_off"):
     print(act); print(rid)
 else:
@@ -178,10 +182,11 @@ esac
 
 # ------------------------------------------------------------------ pasang alamat
 # Argumen: satu atau lebih alamat (domain / IPv4 / "ip" = IP publik VPS); yang pertama jadi alamat utama (APP_URL).
-HOSTS=() EMAIL="" SSL=1 WITH_IP=0
+HOSTS=() EMAIL="" SSL=1 WITH_IP=0 PROXY=0
 for a in "$@"; do
   case "$a" in
     --no-ssl) SSL=0 ;;
+    --proxy) PROXY=1 ;;
     --with-ip) WITH_IP=1 ;;
     -*) usage 1 ;;
     *@*) EMAIL=$a ;;
@@ -189,6 +194,7 @@ for a in "$@"; do
   esac
 done
 [ ${#HOSTS[@]} -gt 0 ] || usage 1
+[ "$PROXY" = 1 ] && SSL=0 # sertifikat dipasang di reverse proxy, bukan di sini
 [ "$WITH_IP" = 1 ] && HOSTS+=(ip)
 if [ -n "$EMAIL" ] && ! [[ "$EMAIL" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]]; then die "email tidak valid: $EMAIL"; fi
 
@@ -214,13 +220,19 @@ fi
 NAMES="${DOMAINS[*]} ${IPS[*]}"; NAMES=$(echo $NAMES)
 
 # Akses lewat IP: situs ini jadi default server (Host apa pun), situs bawaan nginx dilepas.
+# Di belakang reverse proxy juga: header Host dari proxy bisa berupa IP LAN server ini.
 DEFAULT=""
-if [ ${#IPS[@]} -gt 0 ]; then DEFAULT=" default_server"; rm -f /etc/nginx/sites-enabled/default; fi
+if [ ${#IPS[@]} -gt 0 ] || [ "$PROXY" = 1 ]; then DEFAULT=" default_server"; rm -f /etc/nginx/sites-enabled/default; fi
+# Reverse proxy di jaringan lokal: IP pengunjung asli dibaca dari X-Forwarded-For (log, batas percobaan PIN).
+REALIP=""
+if [ "$PROXY" = 1 ]; then
+  REALIP="set_real_ip_from 10.0.0.0/8; set_real_ip_from 172.16.0.0/12; set_real_ip_from 192.168.0.0/16; set_real_ip_from 100.64.0.0/10; set_real_ip_from 127.0.0.1; real_ip_header X-Forwarded-For; real_ip_recursive on;"
+fi
 NGV=$(nginx -v 2>&1 | grep -o '[0-9][0-9.]*' | head -1)
 HTTP2=""
 [ "$(printf '%s\n%s\n' 1.25.1 "$NGV" | sort -V | head -1)" = 1.25.1 ] && HTTP2="http2 on;"
 render() { # render TEMPLATE
-  sed -e "s#@SERVER_NAME@#$NAMES#g" -e "s#@PORT@#$PORT#g" -e "s#@DEFAULT@#$DEFAULT#g" -e "s#@HTTP2@#$HTTP2#g" \
+  sed -e "s#@SERVER_NAME@#$NAMES#g" -e "s#@PORT@#$PORT#g" -e "s#@DEFAULT@#$DEFAULT#g" -e "s#@HTTP2@#$HTTP2#g" -e "s#@REALIP@#$REALIP#g" \
     "$APP_DIR/deploy/$1" > "$SITE"
   ln -sf "$SITE" /etc/nginx/sites-enabled/itinv.conf
 }
@@ -280,10 +292,20 @@ else
 fi
 rm -f "$OLD_SITE"
 
+if [ "$PROXY" = 1 ]; then
+  SCHEME=https
+  # Tidak ada sertifikat di server ini: perpanjangan otomatis dimatikan supaya tidak mencatat error.
+  systemctl disable --now itinv-certbot.timer >/dev/null 2>&1 || true
+fi
 sed -i "s#^APP_URL=.*#APP_URL=$SCHEME://$HOST#" "$ENV_FILE"
+sed -i '/^SSL_MODE=/d' "$ENV_FILE"
+[ "$PROXY" = 1 ] && echo "SSL_MODE=proxy" >> "$ENV_FILE"
 systemctl restart itinv
 for _ in $(seq 1 30); do curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1 && break; sleep 1; done
-if [ "$SCHEME" = https ]; then
+if [ "$PROXY" = 1 ]; then
+  applog info "Alamat ITinv: https://$HOST (HTTPS lewat reverse proxy)"
+  echo "HTTPS diurus reverse proxy. Arahkan proxy ke http://<IP server ini> (port 80), kirim header Host dan X-Forwarded-For."
+elif [ "$SCHEME" = https ]; then
   applog info "Alamat ITinv: https://$HOST (SSL untuk $NAMES, berlaku sampai $(cert_end))"
   echo "Sertifikat berlaku sampai $(cert_end); diperpanjang otomatis (itinv-certbot.timer)."
   [ ${#IPS[@]} -gt 0 ] && echo "Catatan: sertifikat untuk IP hanya berlaku ±6 hari dan diperpanjang otomatis beberapa kali sehari."

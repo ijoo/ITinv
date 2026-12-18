@@ -1,7 +1,7 @@
 // Pengaturan > Log (khusus PIN): error, peringatan, dan kejadian penting, supaya penyebab masalah bisa dilihat
 // tanpa membuka server. Disimpan 180 hari.
 import { requireStaff } from '@/lib/auth';
-import { AdminPage, Pager } from '@/components/ui';
+import { AdminPage, Csrf, Pager } from '@/components/ui';
 import { PER_PAGE } from '@/lib/config';
 import { LOG_KEEP_DAYS, LOG_LEVELS, LOG_SOURCES, logFilter, logList, logProblems } from '@/lib/log';
 import { pageNumber, qs, readParams, type SearchParams } from '@/lib/page';
@@ -11,7 +11,7 @@ export default async function LogsPage({ searchParams }: { searchParams: SearchP
   const p = await readParams(searchParams);
   const f = logFilter(p);
   const page = pageNumber(p);
-  const [[rows, total], problems] = await Promise.all([logList(f, page, PER_PAGE), logProblems(7)]);
+  const [[rows, total], problems, unread] = await Promise.all([logList(f, page, PER_PAGE), logProblems(7), logProblems(7, true)]);
   const query = { level: f.level, source: f.source, q: f.q, days: f.days || '' };
   const filtered = !!(f.level || f.source || f.q || f.days);
   return (
@@ -27,6 +27,20 @@ export default async function LogsPage({ searchParams }: { searchParams: SearchP
           <i className="ri-alert-line me-1" />{problems.warning} peringatan
         </a>
         <span className="small text-secondary">7 hari terakhir</span>
+        {unread.error || unread.warning ? (
+          <form method="post" action="/do/admin/logs">
+            <Csrf session={session} />
+            <input type="hidden" name="action" value="seen" />
+            <button className="btn btn-sm btn-outline-primary" type="submit" title="Peringatan error di Dashboard disembunyikan sampai ada error baru">
+              <i className="ri-check-double-line me-1" />Tandai sudah dibaca ({unread.error + unread.warning})
+            </button>
+          </form>
+        ) : <span className="small text-success"><i className="ri-check-double-line me-1" />Semua sudah dibaca</span>}
+        <form method="post" action="/do/admin/logs" data-confirm="Semua catatan log dihapus permanen. Lanjutkan?">
+          <Csrf session={session} />
+          <input type="hidden" name="action" value="clear" />
+          <button className="btn btn-sm btn-outline-danger" type="submit"><i className="ri-delete-bin-line me-1" />Kosongkan log</button>
+        </form>
       </div>
 
       <div className="card">

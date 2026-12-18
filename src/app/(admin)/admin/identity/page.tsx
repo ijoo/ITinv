@@ -25,7 +25,8 @@ export default async function IdentityPage() {
   const domain = saved.ssl_domain ?? (certDomain || (isIpv4(info.host) ? '' : info.host));
   const ip = saved.ssl_ip ?? (certIp || (isIpv4(info.host) ? info.host : ''));
   const primary = saved.ssl_primary ?? (isIpv4(info.host) ? 'ip' : 'domain');
-  const sslOn = saved.ssl_enabled ? saved.ssl_enabled === '1' : true;
+  // Cara HTTPS: '1' Let's Encrypt di server ini, 'proxy' lewat reverse proxy lain, '0' tanpa HTTPS.
+  const sslMode = info.proxy ? 'proxy' : saved.ssl_enabled && ['1', '0', 'proxy'].includes(saved.ssl_enabled) ? saved.ssl_enabled : '1';
 
   let certBadge: [string, string] | null = null;
   if (info.cert) {
@@ -112,13 +113,16 @@ export default async function IdentityPage() {
                       {info.cert.names.join(', ')}
                       <div className="text-secondary">
                         {info.cert.issuer} · berlaku s/d {fmt.format(new Date(info.cert.validTo))}
+                        {info.proxy ? ' · dipasang di reverse proxy' : ''}
                       </div>
                     </>
+                  ) : info.proxy ? (
+                    <span className="text-secondary">Dipasang di reverse proxy (aaPanel / Cloudflare), {info.certError || 'tidak terbaca'}</span>
                   ) : info.https ? <span className="text-danger">{info.certError || 'tidak terbaca'}</span> : <span className="text-secondary">Belum memakai HTTPS</span>}
                 </dd>
                 <dt className="col-sm-4">Perpanjangan otomatis</dt>
                 <dd className="col-sm-8">
-                  {info.autoRenew === null ? <span className="text-secondary">belum terpasang</span> : (
+                  {info.proxy ? <span className="text-secondary">diurus reverse proxy</span> : info.autoRenew === null ? <span className="text-secondary">belum terpasang</span> : (
                     <>
                       <span className={'badge ' + (info.autoRenew ? 'text-bg-success' : 'text-bg-danger')}>{info.autoRenew ? 'Aktif' : 'Mati'}</span>
                       {info.autoRenew && info.nextCheck ? <span className="text-secondary"> · cek berikutnya {fmt.format(info.nextCheck)} (tiap 6 jam)</span> : null}
@@ -126,7 +130,14 @@ export default async function IdentityPage() {
                   )}
                 </dd>
               </dl>
-              {info.bridge && info.autoRenew !== null ? (
+              {info.proxy ? (
+                <div className="alert alert-info small">
+                  <i className="ri-information-line me-1" />HTTPS untuk <strong>{info.host}</strong> diurus reverse proxy, jadi server ini tidak
+                  memasang atau memperpanjang sertifikat. Atur sertifikatnya di panel proxy (mis. aaPanel &gt; Website &gt; SSL).
+                  Proxy diarahkan ke <code>http://IP-server-ini</code> (port 80).
+                </div>
+              ) : null}
+              {info.bridge && info.autoRenew !== null && !info.proxy ? (
                 <div className="d-flex flex-wrap gap-2 mb-3">
                   <form method="post" action="/do/admin/identity"
                     data-confirm={info.autoRenew ? 'Matikan perpanjangan otomatis? Sertifikat untuk IP akan habis dalam ±6 hari bila tidak diperpanjang.' : undefined}>
@@ -148,7 +159,7 @@ export default async function IdentityPage() {
                   ) : null}
                 </div>
               ) : null}
-              <p className="small text-secondary">
+              <p className={'small text-secondary' + (info.proxy ? ' d-none' : '')}>
                 Diperpanjang hanya bila sudah waktunya (Let&apos;s Encrypt menentukan jadwalnya). Gagal atau hampir habis dicatat di{' '}
                 <a href="/admin/logs?source=ssl">Log</a> dan tampil di Dashboard.
               </p>
@@ -164,12 +175,12 @@ export default async function IdentityPage() {
                   <div className="col-md-6">
                     <label className="form-label" htmlFor="ssl-domain">Domain</label>
                     <input className="form-control" id="ssl-domain" name="domain" maxLength={253} placeholder="it.sekolah.sch.id" defaultValue={domain} />
-                    <div className="form-text">DNS A record harus mengarah ke IP VPS ini. Kosongkan bila belum ada.</div>
+                    <div className="form-text">DNS A record mengarah ke server ini (atau ke reverse proxy bila memakai mode reverse proxy). Kosongkan bila belum ada.</div>
                   </div>
                   <div className="col-md-6">
-                    <label className="form-label" htmlFor="ssl-ip">Alamat IP publik</label>
+                    <label className="form-label" htmlFor="ssl-ip">Alamat IP</label>
                     <input className="form-control" id="ssl-ip" name="ip" maxLength={15} placeholder="203.0.113.10" defaultValue={ip} inputMode="decimal" />
-                    <div className="form-text">Sertifikat IP berlaku ±6 hari, diperpanjang otomatis.</div>
+                    <div className="form-text">Let&apos;s Encrypt hanya untuk IP publik (sertifikat ±6 hari, diperpanjang otomatis). IP LAN boleh untuk reverse proxy / tanpa HTTPS.</div>
                   </div>
                   <div className="col-md-6">
                     <span className="form-label d-block">Alamat utama</span>
@@ -188,12 +199,26 @@ export default async function IdentityPage() {
                     <input className="form-control" id="ssl-email" name="email" type="email" maxLength={120} placeholder="it@sekolah.sch.id" defaultValue={saved.ssl_email ?? ''} />
                   </div>
                   <div className="col-12">
-                    <div className="form-check form-switch">
-                      <input className="form-check-input" type="checkbox" role="switch" id="ssl-on" name="ssl" value="1" defaultChecked={sslOn} />
-                      <label className="form-check-label" htmlFor="ssl-on">Aktifkan HTTPS (sertifikat Let&apos;s Encrypt gratis)</label>
+                    <span className="form-label d-block">HTTPS</span>
+                    <div className="form-check">
+                      <input className="form-check-input" type="radio" name="ssl" id="ssl-le" value="1" defaultChecked={sslMode === '1'} />
+                      <label className="form-check-label" htmlFor="ssl-le">Sertifikat Let&apos;s Encrypt di server ini (gratis)</label>
+                      <div className="form-text mt-0">Domain / IP publik harus langsung mengarah ke server ini dan port 80 terbuka dari internet.</div>
+                    </div>
+                    <div className="form-check mt-1">
+                      <input className="form-check-input" type="radio" name="ssl" id="ssl-proxy" value="proxy" defaultChecked={sslMode === 'proxy'} />
+                      <label className="form-check-label" htmlFor="ssl-proxy">Lewat reverse proxy (aaPanel, Cloudflare, Nginx Proxy Manager)</label>
+                      <div className="form-text mt-0">
+                        Pilih ini bila server ada di jaringan lokal (IP LAN) dan domain + SSL-nya dipasang di panel lain yang meneruskan ke
+                        server ini. Isi domainnya; server ini tidak meminta sertifikat sendiri.
+                      </div>
+                    </div>
+                    <div className="form-check mt-1">
+                      <input className="form-check-input" type="radio" name="ssl" id="ssl-off" value="0" defaultChecked={sslMode === '0'} />
+                      <label className="form-check-label" htmlFor="ssl-off">Tanpa HTTPS (HTTP saja)</label>
                     </div>
                     <div className="form-text">
-                      Butuh port 80 terbuka dari internet. Bila sertifikat gagal, alamat dan sertifikat yang sekarang tetap dipakai.
+                      Bila sertifikat gagal, alamat dan sertifikat yang sekarang tetap dipakai.
                       Login Google & backup Google Drive butuh domain (Google tidak menerima alamat IP).
                     </div>
                   </div>

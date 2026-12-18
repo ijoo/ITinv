@@ -9,6 +9,7 @@ import { promisify } from 'node:util';
 import { backupDir, listBackups, type BackupFile } from '@/lib/backup';
 import { driveState, type DriveState } from '@/lib/drive';
 import { value } from '@/lib/db';
+import { proxyMode } from '@/lib/ssl';
 
 const run = promisify(execFile);
 
@@ -73,9 +74,11 @@ function sslCert(): Promise<Service | null> {
     return Promise.resolve(null);
   }
   const base = { label: 'Sertifikat SSL', unit: host };
+  const proxy = proxyMode();
   return new Promise((resolve) => {
-    const done = (v: Service) => { sock.destroy(); resolve(v); };
-    const sock = tls.connect({ host: '127.0.0.1', port: 443, servername: isIP(host) ? undefined : host, rejectUnauthorized: false, timeout: 3000 }, () => {
+    // Lewat reverse proxy: sertifikat ada di proxy; bila alamat publik tidak terjangkau dari sini, jangan dianggap gagal.
+    const done = (v: Service) => { sock.destroy(); resolve(proxy && v.state === 'failed' ? null : v); };
+    const sock = tls.connect({ host: proxy ? host : '127.0.0.1', port: 443, servername: isIP(host) ? undefined : host, rejectUnauthorized: false, timeout: 3000 }, () => {
       const c = sock.getPeerCertificate();
       const from = Date.parse(c?.valid_from ?? ''), to = Date.parse(c?.valid_to ?? '');
       if (!to) return done({ ...base, state: 'failed', detail: 'tidak terbaca' });
@@ -215,8 +218,8 @@ export async function serverInfo(): Promise<ServerInfo> {
       continue;
     }
     const state: ServiceState = p.ActiveState === 'active' ? 'running' : p.ActiveState === 'failed' ? 'failed' : 'off';
-    if (unit === 'itinv-certbot.timer' && state === 'off' && !(process.env.APP_URL || '').startsWith('https://')) {
-      services.push({ label, unit, state, detail: 'tidak dipakai (situs belum HTTPS)', optional: true });
+    if (unit === 'itinv-certbot.timer' && state === 'off' && (proxyMode() || !(process.env.APP_URL || '').startsWith('https://'))) {
+      services.push({ label, unit, state, detail: proxyMode() ? 'tidak dipakai (HTTPS di reverse proxy)' : 'tidak dipakai (situs belum HTTPS)', optional: true });
       continue;
     }
     services.push({ label, unit, state, detail: state === 'running' ? unixTime(p.ActiveEnterTimestamp) : p.SubState || p.ActiveState });

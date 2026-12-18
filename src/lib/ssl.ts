@@ -12,6 +12,11 @@ import { promisify } from 'node:util';
 
 const run = promisify(execFile);
 
+/** HTTPS diurus reverse proxy lain (aaPanel, Cloudflare, ...): diset itinv-domain --proxy di /etc/itinv/env. */
+export function proxyMode(): boolean {
+  return process.env.SSL_MODE === 'proxy';
+}
+
 function sslDir(): string {
   return process.env.SSL_DIR || '/var/lib/itinv';
 }
@@ -35,6 +40,7 @@ export type SslInfo = {
   autoRenew: boolean | null; // null = timer belum terpasang / tidak terbaca
   nextCheck: Date | null;
   bridge: boolean; // itinv-ssl.path terpasang (bisa diatur dari web)
+  proxy: boolean; // HTTPS lewat reverse proxy: sertifikat dibaca dari alamat publik, bukan dari server ini
 };
 
 export const SSL_ACTION_LABEL: Record<string, string> = {
@@ -97,10 +103,10 @@ export function sslJob(): SslJob | null {
   }
 }
 
-/** Sertifikat yang benar-benar dipakai nginx (koneksi TLS ke port 443). */
-export function peerCert(host: string): Promise<{ cert: SslCert; error: string }> {
+/** Sertifikat yang benar-benar dipakai (koneksi TLS ke port 443): nginx server ini, atau alamat publik bila lewat proxy. */
+export function peerCert(host: string, viaProxy = false): Promise<{ cert: SslCert; error: string }> {
   return new Promise((resolve) => {
-    const sock = tls.connect({ host: '127.0.0.1', port: 443, servername: isIP(host) ? undefined : host, rejectUnauthorized: false, timeout: 3000 }, () => {
+    const sock = tls.connect({ host: viaProxy ? host : '127.0.0.1', port: 443, servername: isIP(host) ? undefined : host, rejectUnauthorized: false, timeout: 3000 }, () => {
       const c = sock.getPeerCertificate();
       sock.destroy();
       if (!c?.valid_to) return resolve({ cert: null, error: 'sertifikat tidak terbaca' });
@@ -118,7 +124,7 @@ export function peerCert(host: string): Promise<{ cert: SslCert; error: string }
     sock.on('timeout', () => { sock.destroy(); resolve({ cert: null, error: 'port 443 tidak merespons' }); });
     sock.on('error', (e: NodeJS.ErrnoException) => {
       sock.destroy();
-      resolve({ cert: null, error: e.code === 'ECONNREFUSED' ? 'HTTPS (port 443) belum aktif' : e.message });
+      resolve({ cert: null, error: viaProxy ? 'tidak bisa dicek dari server ini' : e.code === 'ECONNREFUSED' ? 'HTTPS (port 443) belum aktif' : e.message });
     });
   });
 }
@@ -147,9 +153,10 @@ export async function sslInfo(): Promise<SslInfo> {
     host = u.hostname;
     https = u.protocol === 'https:';
   } catch { /* APP_URL kosong */ }
+  const proxy = proxyMode();
   const [peer, t] = await Promise.all([
-    https ? peerCert(host) : Promise.resolve({ cert: null, error: '' }),
+    https ? peerCert(host, proxy) : Promise.resolve({ cert: null, error: '' }),
     timerState(),
   ]);
-  return { appUrl, https, host, cert: peer.cert, certError: peer.error, ...t };
+  return { appUrl, https, host, cert: peer.cert, certError: peer.error, ...t, proxy };
 }

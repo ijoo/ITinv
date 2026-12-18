@@ -3,6 +3,21 @@
 Setiap perubahan menaikkan versi di `package.json` (SemVer: perbaikan = patch, fitur = minor, perubahan
 yang perlu langkah manual = major) dan diberi tag git `vX.Y.Z`. Versi tampil di topbar admin dan `/api/health`.
 
+## 2.15.0 — 2026-12-18
+- Peringatan "N error dalam 7 hari terakhir" di Dashboard kini bisa ditutup: tombol **Tutup** di Dashboard atau
+  **Tandai sudah dibaca** di Pengaturan > Log. Peringatan muncul lagi hanya bila ada error baru. Ada juga tombol
+  **Kosongkan log** (khusus superadmin, dengan konfirmasi).
+- Mode baru **HTTPS lewat reverse proxy** (aaPanel, Cloudflare, Nginx Proxy Manager) untuk server di jaringan lokal:
+  pilih di Pengaturan > Identitas & SSL, atau `sudo itinv-domain DOMAIN --proxy` / installer `--domain DOMAIN --proxy`.
+  - Server tidak meminta sertifikat Let's Encrypt sendiri (yang pasti gagal di belakang proxy dan mengisi Log dengan
+    error), dan perpanjangan otomatis dimatikan.
+  - Alamat aplikasi menjadi `https://DOMAIN`, jadi tautan dan login Google memakai domain itu.
+  - Halaman Identitas & SSL menampilkan "diurus reverse proxy", bukan "sertifikat belum terpasang". Dashboard tidak lagi
+    menganggap sertifikat gagal.
+  - nginx menerima alamat apa pun dari proxy, dan IP pengunjung asli dibaca dari `X-Forwarded-For` proxy di jaringan
+    lokal (log dan batas percobaan PIN tidak lagi memakai IP proxy).
+  - Form tetap bisa dikirim walau proxy meneruskan Host berupa IP server (alamat resmi aplikasi dianggap sah).
+
 ## 2.14.1 — 2026-12-18
 - Perbaikan dari review kode:
   - Pesan "halaman tidak boleh dibuka" kini benar-benar tampil saat admin membuka halaman khusus superadmin, atau

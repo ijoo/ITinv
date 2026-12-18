@@ -52,6 +52,16 @@ Certbot terbaru lewat pip. Perpanjangan dicek tiap 6 jam oleh `itinv-certbot.tim
 tercatat di Pengaturan > Log (sumber SSL) dan masa berlaku tampil di Dashboard. Cek: `sudo itinv-domain --status`.
 Syarat: port 80 terbuka dari internet (validasi HTTP-01), dan untuk IP: IP publik yang tetap.
 
+**Di belakang reverse proxy** (server di jaringan lokal / IP LAN; domain dan SSL dipasang di aaPanel, Cloudflare,
+atau Nginx Proxy Manager yang meneruskan ke server ini): pilih *Lewat reverse proxy* di Pengaturan > Identitas & SSL,
+atau `sudo itinv-domain a.sekolah.sch.id --proxy` (saat instalasi: `--domain a.sekolah.sch.id --proxy`). Server ini
+tidak meminta sertifikat sendiri; alamat aplikasi menjadi `https://DOMAIN` (dipakai login Google), nginx menerima
+alamat apa pun dari proxy, dan IP pengunjung asli dibaca dari `X-Forwarded-For` proxy di jaringan lokal.
+Di aaPanel: Website > Add site (domain) > SSL > Reverse proxy ke `http://IP-LAN-server` dengan *Send domain* `$host`.
+
+Peringatan error di Dashboard bisa ditutup (**Tutup**, atau **Tandai sudah dibaca** di Pengaturan > Log); muncul lagi
+hanya bila ada error baru. **Kosongkan log** menghapus semua catatan log.
+
 Di akhir instalasi tercetak alamat **`/setup`** dan **token setup**. Buka alamat itu, masukkan token, lalu isi:
 identitas sekolah dan PIN admin (6 digit). Jenjang bawaan dibuat otomatis; login Google, admin email, jenjang,
 dan form serah terima diatur setelahnya di menu Pengaturan.
