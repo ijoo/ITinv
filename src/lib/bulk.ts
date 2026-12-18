@@ -6,6 +6,7 @@ import { actor } from './ctx';
 import { HOLDERS, ITEM_STATUS } from './config';
 import { importType, importTypes } from './csv';
 import { assignmentDelete, itemStatusLabel, type Row } from './inventory';
+import { trashBatch, trashRecord } from './trash';
 import { InventoryError, addDays, clean, fmtDate, int, isDate, likeWords, now, own, str } from './util';
 
 const BULK_SAMPLE = 20;
@@ -104,9 +105,9 @@ async function bulkRows(target: string, f: BulkFilter): Promise<[number, string,
 async function bulkDeleteRow(target: string, id: number): Promise<void> {
   const t = importType(target);
   if (t.kind === 'assignments') await assignmentDelete(id);
-  else if (t.kind === 'items') await exec('DELETE FROM items WHERE id = ?', [id]);
-  else if (t.kind === 'models') await exec('DELETE FROM item_models WHERE id = ?', [id]);
-  else await exec(`DELETE FROM ${HOLDERS[t.ptype!].table} WHERE id = ?`, [id]);
+  else if (t.kind === 'items') await trashRecord('item', id);
+  else if (t.kind === 'models') await trashRecord('model', id);
+  else await trashRecord(t.ptype === 'teacher' ? 'teacher' : 'student', id);
 }
 
 export interface BulkTargetResult {

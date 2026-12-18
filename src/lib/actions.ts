@@ -12,6 +12,7 @@ import {
 import { IMPORT_MAX_BYTES, csvParse, importColumns, importRun, importTypes } from './csv';
 import { bulkDelete, bulkFilter, importBatchGet, importUndo } from './bulk';
 import { pageRoute } from './routes';
+import { TRASH_DAYS, trashBatch, trashEmpty, trashForget, trashRestore, trashRestoreBatch } from './trash';
 import { peopleFilters } from './filters';
 import { tx } from './db';
 import { InventoryError, clean, int, isDate, own, str, today, validEmail } from './util';
@@ -31,6 +32,8 @@ export interface ActionCtx {
 }
 
 type Handler = (c: ActionCtx) => Promise<string | void>;
+
+const TRASH_HINT = ' Bisa dipulihkan dari Pengaturan > Trash selama ' + TRASH_DAYS + ' hari.';
 
 async function guard(c: ActionCtx, fn: () => Promise<string | void>): Promise<string> {
   try {
@@ -59,16 +62,17 @@ async function peopleAction(c: ActionCtx, ptype: 'teacher' | 'student'): Promise
       const op = str(c.form.op);
       const f = peopleFilters(ptype, c.query);
       const ids = c.form.scope === 'filter' ? await peopleIds(ptype, f) : (c.form.ids ?? []);
-      const r = await peopleBulk(ptype, Array.isArray(ids) ? ids : [ids], op, !!c.form.return_devices, {
+      const run = () => peopleBulk(ptype, Array.isArray(ids) ? ids : [ids], op, !!c.form.return_devices, {
         grade: c.form.grade ?? '', returned_at: c.form.returned_at ?? '', status_after: c.form.status_after ?? '', condition_in: c.form.condition_in ?? '',
       });
+      const r = op === 'delete' ? await trashBatch('Hapus beberapa ' + who, run) : await run();
       let done = ({
         out: r.done + ' ' + who + ' diset ' + outLabel + '.',
         active: r.done + ' ' + who + ' diset Aktif.',
         promote: r.done + ' ' + who + ' naik kelas' + (r.graduated ? ', ' + r.graduated + ' lulus (status ' + outLabel + ')' : '') + '.',
         set_grade: r.done + ' ' + who + ' diubah kelasnya.',
         return: r.done + ' ' + cat.label + ' dicatat kembali.',
-      } as Record<string, string>)[op] ?? r.done + ' ' + who + ' dihapus.';
+      } as Record<string, string>)[op] ?? r.done + ' ' + who + ' dihapus.' + TRASH_HINT;
       if (r.returned) done += ' ' + r.returned + ' ' + cat.label + ' dicatat kembali hari ini.';
       if (r.skipped) {
         done += ' ' + r.skipped + ' dilewati' + (({
@@ -81,7 +85,7 @@ async function peopleAction(c: ActionCtx, ptype: 'teacher' | 'student'): Promise
       await setFlash(done, r.skipped && ['delete', 'return'].includes(op) ? 'warning' : 'success');
     } else if (action === 'delete') {
       await personDelete(ptype, id);
-      await setFlash(h.label + ' dihapus. Riwayat peminjamannya tetap tersimpan dengan namanya.');
+      await setFlash(h.label + ' dihapus. Riwayat peminjamannya tetap tersimpan dengan namanya.' + TRASH_HINT);
     } else {
       const message = await tx(async () => {
         const savedId = await personSave(ptype, id, c.form);
@@ -112,7 +116,7 @@ async function itemAction(c: ActionCtx, cat: keyof typeof CATEGORIES): Promise<s
   if (c.form.action === 'delete') {
     return guard(c, async () => {
       await itemDelete(cat, id);
-      await setFlash(what + ' dihapus.');
+      await setFlash(what + ' dihapus.' + TRASH_HINT);
     });
   }
   try {
@@ -136,7 +140,7 @@ async function modelAction(c: ActionCtx, cat: keyof typeof CATEGORIES): Promise<
   return guard(c, async () => {
     if (c.form.action === 'delete') {
       await modelDelete(cat, id);
-      await setFlash('Master dihapus. Data ' + what + ' yang memakainya tidak berubah.');
+      await setFlash('Master dihapus. Data ' + what + ' yang memakainya tidak berubah.' + TRASH_HINT);
     } else {
       await modelSave(cat, id, c.form);
       await setFlash(id ? 'Master disimpan. Data ' + what + ' yang sudah ada tidak ikut berubah.' : 'Master ditambahkan.');
@@ -150,7 +154,7 @@ async function assignmentAction(c: ActionCtx, cat: keyof typeof CATEGORIES): Pro
   return guard(c, async () => {
     if (c.form.action === 'delete') {
       await assignmentDelete(id);
-      await setFlash('Catatan peminjaman dihapus.');
+      await setFlash('Catatan peminjaman dihapus.' + TRASH_HINT);
     } else {
       const a = await inventoryReturn(id, c.form);
       await setFlash(what + ' ' + a.label + ' dikembalikan oleh ' + a.holder_name + '.');
@@ -170,7 +174,7 @@ async function repairAction(c: ActionCtx, group: keyof typeof REPAIR_GROUPS): Pr
   try {
     if (c.form.action === 'delete') {
       await repairDelete(r.id);
-      await setFlash('FPP ' + r.fpp_no + ' dihapus.' + (r.finished_at === null ? ' Status ' + r.item_label + ' dikembalikan.' : ''));
+      await setFlash('FPP ' + r.fpp_no + ' dihapus.' + (r.finished_at === null ? ' Status ' + r.item_label + ' dikembalikan.' : '') + TRASH_HINT);
     } else {
       const done = await repairFinish(r.id, c.form);
       await setFlash(done.message);
@@ -191,7 +195,7 @@ const handlers: Record<string, Handler> = {
     const id = int(c.form.id);
     if (c.form.action === 'delete') {
       await levelDelete(id);
-      await setFlash('Jenjang dihapus.');
+      await setFlash('Jenjang dihapus.' + TRASH_HINT);
     } else {
       await levelSave(id, c.form);
       await setFlash(id ? 'Jenjang disimpan.' : 'Jenjang ditambahkan.');
@@ -368,7 +372,37 @@ const handlers: Record<string, Handler> = {
     return '/admin/backup';
   },
   '/admin/bulk-delete': bulkAction,
+  '/admin/trash': trashAction,
 };
+
+/** Pengaturan > Trash: pulihkan (semua admin); hapus permanen dan kosongkan (khusus PIN). */
+async function trashAction(c: ActionCtx): Promise<string> {
+  return guard(c, async () => {
+    const action = str(c.form.action);
+    if (action === 'restore') {
+      const what = await trashRestore(int(c.form.id));
+      await logEvent('info', 'trash', 'Dipulihkan dari Trash: ' + what);
+      await setFlash(what + ' dipulihkan.');
+    } else if (action === 'restore_batch') {
+      const r = await trashRestoreBatch(str(c.form.batch));
+      await logEvent(r.failed.length ? 'warning' : 'info', 'trash', 'Pulihkan kelompok dari Trash: ' + r.done + ' dipulihkan' + (r.failed.length ? ', ' + r.failed.length + ' gagal' : ''), r.failed.join('\n'));
+      await setFlash(r.done + ' data dipulihkan.' + (r.failed.length ? ' ' + r.failed.length + ' gagal: ' + r.failed.slice(0, 3).join(' ') + (r.failed.length > 3 ? ' …' : '') : ''), r.failed.length ? 'warning' : 'success');
+    } else if (action === 'forget') {
+      requirePin(c);
+      const what = await trashForget(int(c.form.id));
+      if (what) await logEvent('warning', 'trash', 'Dihapus permanen dari Trash: ' + what);
+      await setFlash(what ? what + ' dihapus permanen.' : 'Data sudah tidak ada di Trash.');
+    } else if (action === 'empty') {
+      requirePin(c);
+      const n = await trashEmpty();
+      await logEvent('warning', 'trash', 'Trash dikosongkan: ' + n + ' catatan dihapus permanen');
+      await setFlash('Trash dikosongkan (' + n + ' catatan dihapus permanen).');
+      return '/admin/trash';
+    } else {
+      throw new InventoryError('Aksi tidak dikenal.');
+    }
+  });
+}
 
 /** Pengaturan > Identitas & SSL: antrekan permintaan untuk itinv-domain (root, lewat itinv-ssl.path). */
 async function sslAction(c: ActionCtx): Promise<string> {
@@ -505,14 +539,14 @@ async function bulkAction(c: ActionCtx): Promise<string> {
     let r;
     let what: string;
     if (batch) {
-      r = await importUndo(batch.id, true, expect);
       what = 'Impor ' + (types[batch.type]?.title ?? batch.type) + ' dibatalkan';
+      r = await trashBatch(what + ' (' + batch.file_name + ')', () => importUndo(batch.id, true, expect));
     } else {
-      r = await bulkDelete([target], f, true, expect);
       what = types[target].title;
+      r = await trashBatch('Hapus massal ' + what, () => bulkDelete([target], f, true, expect));
     }
     await logEvent('warning', 'bulk', what + ': ' + r.deleted + ' data dihapus' + (r.skipped ? ', ' + r.skipped + ' dilewati' : ''), 'Salinan database sebelum hapus: ' + backup);
-    await setFlash(what + ': ' + r.deleted + ' data dihapus' + (r.skipped ? ', ' + r.skipped + ' dilewati karena punya riwayat' : '') + '. Salinan database sebelum hapus: ' + backup + '.');
+    await setFlash(what + ': ' + r.deleted + ' data dihapus' + (r.skipped ? ', ' + r.skipped + ' dilewati karena punya riwayat' : '') + '. Salinan database sebelum hapus: ' + backup + '.' + (r.deleted ? TRASH_HINT : ''));
     return '/admin/bulk-delete';
   } catch (e) {
     if (!(e instanceof InventoryError)) throw e;

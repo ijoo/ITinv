@@ -174,6 +174,7 @@ export const ADMIN_MENU: MenuItem[] = [
     { label: 'Impor / Ekspor', url: '/admin/import', icon: 'ri-file-transfer-line' },
     { label: 'Backup & Restore', url: '/admin/backup', icon: 'ri-database-2-line' },
     { label: 'Hapus Massal', url: '/admin/bulk-delete', icon: 'ri-delete-bin-2-line' },
+    { label: 'Trash', url: '/admin/trash', icon: 'ri-recycle-line' },
     { label: 'Admin Email', url: '/admin/assistants', icon: 'ri-shield-user-line' },
     { label: 'Login Google', url: '/admin/google', icon: 'ri-google-line' },
     { label: 'Ganti PIN', url: '/admin/pin', icon: 'ri-lock-password-line' },

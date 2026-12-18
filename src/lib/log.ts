@@ -20,6 +20,7 @@ export const LOG_SOURCES: Record<string, string> = {
   restore: 'Restore',
   import: 'Impor',
   bulk: 'Hapus massal',
+  trash: 'Trash',
   update: 'Update',
   ssl: 'SSL',
   system: 'Server',

@@ -36,7 +36,7 @@ export default async function BulkDeletePage({ searchParams }: { searchParams: S
     <AdminPage title="Hapus Massal" active="/admin/bulk-delete" session={session}>
       <div className="alert alert-warning d-flex gap-2">
         <i className="ri-error-warning-line fs-5" />
-        <div>Penghapusan massal tidak bisa dibatalkan dari halaman ini. Setiap kali menghapus, salinan database dibuat otomatis (10 terakhir disimpan), ditambah backup harian. Data yang punya riwayat (peminjaman, serah terima, FPP) tidak dihapus dan dilaporkan sebagai <em>dilewati</em>.</div>
+        <div>Data yang dihapus masuk <a href="/admin/trash">Trash</a> dan bisa dipulihkan sekaligus selama 30 hari. Setiap kali menghapus, salinan database juga dibuat otomatis (10 terakhir disimpan), ditambah backup harian. Data yang punya riwayat (peminjaman, serah terima, FPP) tidak dihapus dan dilaporkan sebagai <em>dilewati</em>.</div>
       </div>
 
       {preview ? (
@@ -77,7 +77,7 @@ export default async function BulkDeletePage({ searchParams }: { searchParams: S
               </div>
             ))}
             {preview.deleted && !(undoBatch && undoBatch.undone_at !== null) ? (
-              <form className="row g-2 align-items-end" method="post" action={action} data-confirm-delete={`${preview.deleted} data akan dihapus permanen.`}>
+              <form className="row g-2 align-items-end" method="post" action={action} data-confirm-delete={`${preview.deleted} data akan dihapus (masuk Trash, bisa dipulihkan 30 hari).`}>
                 <Csrf session={session} />
                 <input type="hidden" name="expect" value={preview.deleted} />
                 {undoBatch ? (

@@ -127,6 +127,18 @@ berikutnya. Untuk memulihkan: unduh file dari Drive, lalu unggah di kotak Restor
 3. Isi Client ID, Client Secret, dan domain email di **Pengaturan > Login Google** (login PIN), lalu daftarkan
    email di **Pengaturan > Admin Email**.
 
+## Trash (data terhapus)
+
+Semua data yang dihapus (guru, siswa, barang, master, serah terima, FPP, jenjang, termasuk hapus massal dan batal
+impor) masuk **Pengaturan > Trash** dan bisa dipulihkan selama **30 hari**. Setelah itu dihapus permanen otomatis.
+- **Pulihkan** mengembalikan data dengan id yang sama dan menyambung lagi tautannya (riwayat peminjaman guru/siswa,
+  barang yang memakai master, status barang untuk serah terima / FPP yang masih berjalan).
+- Hapus massal dan batal impor bisa dipulihkan sekaligus (**Pulihkan semua**).
+- Bila bentrok (mis. label atau NIP sudah dipakai data baru), pemulihan ditolak dengan penjelasan.
+- Tab **Sudah dipulihkan** / **Semua riwayat** menampilkan siapa menghapus dan memulihkan apa.
+- **Hapus permanen** satu data dan **Kosongkan Trash** khusus login PIN, dan tercatat di Log.
+- Admin Email (akses login) tidak masuk Trash.
+
 ## Tema tampilan
 
 Pilih di **Pengaturan > Identitas & SSL > Tema tampilan**:

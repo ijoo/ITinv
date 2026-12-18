@@ -3,6 +3,18 @@
 Setiap perubahan menaikkan versi di `package.json` (SemVer: perbaikan = patch, fitur = minor, perubahan
 yang perlu langkah manual = major) dan diberi tag git `vX.Y.Z`. Versi tampil di topbar admin dan `/api/health`.
 
+## 2.13.0 — 2026-12-18
+- **Trash** (Pengaturan > Trash): data yang dihapus bisa dipulihkan selama 30 hari, lalu dihapus permanen otomatis.
+  - Berlaku untuk guru, siswa, barang, master, serah terima, FPP, dan jenjang, termasuk hapus massal, hapus beberapa
+    guru/siswa sekaligus, dan batal impor.
+  - Pulihkan satu per satu, atau satu kelompok hapus massal sekaligus. Tautan ikut disambung lagi: riwayat
+    peminjaman guru/siswa, master pada barang, status barang untuk serah terima / FPP yang masih berjalan.
+  - Bentrok dengan data baru (label, serial, NIP, NIS, email, No FPP, barang sedang dipinjam) ditolak dengan pesan jelas.
+  - Riwayat: siapa menghapus, kapan, dan siapa memulihkan; rincian isi data bisa dibuka.
+  - Hapus permanen dan Kosongkan Trash khusus login PIN, dicatat di Log (sumber "Trash").
+- Pesan setelah menghapus kini menyebut bahwa data bisa dipulihkan dari Trash.
+- Migrasi database 003 (tabel `trash`), dijalankan otomatis oleh `itinv-update`.
+
 ## 2.12.0 — 2026-12-18
 - **Tema Klasik dihapus.** Pilihan Tema tampilan kini: Modern, Modern Kompak, Modern Gelap, Modern Otomatis.
   Server yang masih menyimpan tema Klasik otomatis memakai Modern; tidak perlu langkah manual.

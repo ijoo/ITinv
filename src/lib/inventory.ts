@@ -3,6 +3,7 @@
 import { all, column, exec, insert, marks, one, tx, value } from './db';
 import { actor } from './ctx';
 import { setting } from './settings';
+import { trashRecord } from './trash';
 import {
   CATEGORIES, GRADES, HOLDERS, ITEM_STATUS, LAST_GRADE, MANUAL_STATUS, PER_PAGE, REPAIRABLE_STATUS, REPAIR_GROUPS,
   REPAIR_OTHER, RETURN_STATUS, SEARCH_LIMIT, HANDOVER_PRINT_LIMIT, ASSIGN_CATS, catCfg, catHas, typeLabel,
@@ -73,7 +74,7 @@ export async function levelDelete(id: number): Promise<void> {
   await tx(async () => {
     const n = Number(await value('SELECT COUNT(*) FROM teachers WHERE level_id = ?', [id]));
     if (n) throw new InventoryError('Jenjang masih dipakai ' + n + ' guru. Pindahkan ke jenjang lain dulu.');
-    await exec('DELETE FROM levels WHERE id = ?', [id]);
+    await trashRecord('level', id);
   });
 }
 
@@ -173,8 +174,9 @@ export async function personDelete(type: string, id: number): Promise<void> {
     }
     const open = await value<string>(`SELECT i.label::text FROM assignments a JOIN items i ON i.id = a.item_id WHERE a.${h.col} = ? AND a.returned_at IS NULL`, [id]);
     if (open) throw new InventoryError(p.name + ' masih tercatat memegang ' + open + '. Catat pengembaliannya dulu.');
+    const history = await column<number>(`SELECT id FROM assignments WHERE ${h.col} = ?`, [id]);
     await exec(`UPDATE assignments SET deleted_name = ?, deleted_level = ?, ${h.col} = NULL WHERE ${h.col} = ?`, [p.name, p.level, id]);
-    await exec(`DELETE FROM ${h.table} WHERE id = ?`, [id]);
+    await trashRecord(type === 'teacher' ? 'teacher' : 'student', id, { assignments: history });
   });
 }
 
@@ -474,7 +476,9 @@ export async function modelSave(cat: string, id: number, input: Row): Promise<nu
 }
 
 export async function modelDelete(cat: string, id: number): Promise<void> {
-  await exec('DELETE FROM item_models WHERE id = ? AND category = ?', [id, cat]);
+  await tx(async () => {
+    if (await value('SELECT 1 FROM item_models WHERE id = ? AND category = ?', [id, cat])) await trashRecord('model', id);
+  });
 }
 
 export async function modelsAll(cat: string): Promise<Row[]> {
@@ -569,7 +573,7 @@ export async function itemDelete(cat: string, id: number): Promise<void> {
     if (await value('SELECT 1 FROM repairs WHERE item_id = ? OR replacement_item_id = ?', [id, id])) {
       throw new InventoryError(c.label + ' ini punya riwayat perbaikan (FPP), jadi tidak dihapus agar riwayatnya tetap utuh. Ubah statusnya menjadi Dihapuskan.');
     }
-    await exec('DELETE FROM items WHERE id = ? AND category = ?', [id, cat]);
+    if (await value('SELECT 1 FROM items WHERE id = ? AND category = ?', [id, cat])) await trashRecord('item', id);
   });
 }
 
@@ -829,8 +833,9 @@ export async function assignmentDelete(id: number): Promise<void> {
   await tx(async () => {
     const a = await assignmentGet(id);
     if (!a) return;
-    await exec('DELETE FROM assignments WHERE id = ?', [id]);
-    if (a.returned_at === null && a.item_status === 'assigned') {
+    const itemReset = a.returned_at === null && a.item_status === 'assigned';
+    await trashRecord('assignment', id, { itemReset });
+    if (itemReset) {
       await exec("UPDATE items SET status = 'available', updated_at = ? WHERE id = ?", [now(), a.item_id]);
     }
   });
@@ -1152,7 +1157,7 @@ export async function repairDelete(id: number): Promise<void> {
   await tx(async () => {
     const r = await repairGet(id);
     if (!r) return;
-    await exec('DELETE FROM repairs WHERE id = ?', [id]);
+    await trashRecord('repair', id, { itemReset: r.finished_at === null && !!r.item_id });
     if (r.finished_at === null && r.item_id) {
       await exec("UPDATE items SET status = ?, updated_at = ? WHERE id = ? AND status = 'repair'", [await statusAfterRepair(r.item_id, r.prev_status), now(), r.item_id]);
     }
