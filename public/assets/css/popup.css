@@ -1,7 +1,6 @@
 /*
  * Tampilan popup modern (v2.8.0): modal Bootstrap, dialog SweetAlert2, dan toast.
- * Semua aturan hanya berlaku bila <html data-theme="modern">. Kembali ke tampilan lama: Pengaturan > Identitas & SSL > Tema
- * tampilan > Klasik (tanpa update), atau hapus file ini + js/popup.js.
+ * Aturan diawali html[data-theme="modern"], yang dipasang semua tema (lib/theme.ts).
  */
 
 html[data-theme="modern"] {

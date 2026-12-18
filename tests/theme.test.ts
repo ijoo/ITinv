@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { THEMES, isModern, themeAttrs } from '../src/lib/theme';
+import { THEMES, themeAttrs } from '../src/lib/theme';
 
 describe('themeAttrs', () => {
   it('memberi atribut <html> untuk tiap tema', () => {
@@ -7,10 +7,9 @@ describe('themeAttrs', () => {
     expect(themeAttrs('compact')).toEqual({ 'data-theme': 'modern', 'data-density': 'compact' });
     expect(themeAttrs('dark')).toEqual({ 'data-theme': 'modern', 'data-bs-theme': 'dark' });
     expect(themeAttrs('auto')).toEqual({ 'data-theme': 'modern', 'data-color': 'auto' });
-    expect(themeAttrs('classic')).toEqual({ 'data-theme': 'classic' });
+    expect(themeAttrs('classic')).toEqual({ 'data-theme': 'modern' }); // tema Klasik sudah dihapus (v2.12.0)
   });
-  it('semua tema kecuali Klasik adalah varian Modern', () => {
-    expect(Object.keys(THEMES)).toEqual(['modern', 'compact', 'dark', 'auto', 'classic']);
-    expect(Object.keys(THEMES).filter(isModern)).toEqual(['modern', 'compact', 'dark', 'auto']);
+  it('daftar tema tanpa Klasik', () => {
+    expect(Object.keys(THEMES)).toEqual(['modern', 'compact', 'dark', 'auto']);
   });
 });

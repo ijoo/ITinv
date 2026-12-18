@@ -1,7 +1,6 @@
 /*
- * Dashboard tema modern (v2.10.0), markup di src/app/(admin)/admin/dashboard-modern.tsx. Semua aturan di bawah
- * .ip-dash, kecuali peringatan di atas dashboard (html[data-theme="modern"]). Kembali ke tampilan lama:
- * Pengaturan > Identitas & SSL > Tema tampilan > Klasik.
+ * Dashboard (v2.10.0), markup di src/app/(admin)/admin/dashboard-modern.tsx. Semua aturan di bawah .ip-dash, kecuali
+ * peringatan di atas dashboard (html[data-theme="modern"]).
  */
 
 .ip-dash {

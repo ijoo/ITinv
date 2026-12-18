@@ -134,15 +134,12 @@ Pilih di **Pengaturan > Identitas & SSL > Tema tampilan**:
 - **Modern Kompak**: Modern dengan jarak lebih rapat (tabel, form, kartu, menu), lebih banyak baris muat di layar.
 - **Modern Gelap**: Modern dengan latar gelap.
 - **Modern Otomatis**: terang atau gelap mengikuti pengaturan perangkat masing-masing pengguna.
-- **Klasik**: tampilan sebelum v2.8.0.
 
-Halaman cetak (Serah Terima, FPP) selalu terang. Kodenya terpisah dari tampilan lama:
+Halaman cetak (Serah Terima, FPP) selalu terang. Kodenya:
 - atribut `<html>` per tema: `src/lib/theme.ts`
 - CSS: `public/assets/css/{popup,login,dashboard,theme-dark,theme-compact}.css`
 - JS: `public/assets/js/popup.js`
 - komponen: `src/components/login.tsx`, `src/app/(admin)/admin/dashboard-modern.tsx`
-
-Kembali ke tampilan lama tanpa update: pilih **Klasik**.
 
 ## Impor data dari versi PHP lama
 

@@ -2,8 +2,8 @@
  * Tema Modern Gelap / Otomatis (v2.11.0). Hanya berlaku bila <html data-bs-theme="dark">, yang dipasang oleh tema
  * "Modern Gelap", atau oleh tema "Modern Otomatis" bila perangkat memakai mode gelap (lib/theme.ts). Bootstrap
  * sendiri sudah menggelapkan tabel, form, dropdown, dan modal; file ini menimpa warna IPEKA, kartu, sidebar,
- * popup modern, dashboard modern, dan login modern. File terang (ipeka.css, popup.css, ...) tidak diubah, jadi
- * tema Modern dan Klasik tetap persis seperti sebelumnya. Halaman cetak tidak memakai atribut ini: tetap terang.
+ * popup modern, dashboard modern, dan login modern. File terang (ipeka.css, popup.css, ...) tidak diubah.
+ * Halaman cetak tidak memakai atribut ini: tetap terang.
  */
 
 html[data-bs-theme="dark"] {

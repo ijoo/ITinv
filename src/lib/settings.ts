@@ -33,21 +33,15 @@ export async function identity(): Promise<Identity> {
   };
 }
 
-/**
- * Tema tampilan (daftar dan atribut <html>-nya di lib/theme.ts). Varian Modern memakai css/popup.css, css/login.css,
- * css/dashboard.css, css/theme-dark.css, css/theme-compact.css, js/popup.js, components/login.tsx,
- * admin/dashboard-modern.tsx; 'classic' = tampilan sebelum v2.8.0.
- * Dulu dua pengaturan terpisah (ui_popup, ui_login); nilainya dipakai bila ui_theme belum pernah disimpan.
- */
+/** Tema tampilan (pengaturan ui_theme); daftar dan atribut <html>-nya di lib/theme.ts. Nilai tak dikenal → Modern. */
 export { THEMES };
 
 export async function uiTheme(): Promise<string> {
   try {
-    const s = await settings(['ui_theme', 'ui_popup', 'ui_login']);
-    const v = s.ui_theme ?? (s.ui_popup === 'classic' && s.ui_login === 'classic' ? 'classic' : null);
+    const v = await setting('ui_theme');
     return v && Object.hasOwn(THEMES, v) ? v : 'modern';
   } catch {
-    return 'classic';
+    return 'modern';
   }
 }
 

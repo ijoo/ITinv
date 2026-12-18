@@ -2,13 +2,6 @@
 
 .inv-level { background: var(--ip-primary-surface); color: var(--ip-navy); font-weight: 600; }
 
-.inv-stat-link { color: inherit; text-decoration: none; transition: border-color .15s; }
-.inv-stat-link:hover { border-color: var(--ip-primary-border); color: inherit; }
-
-/* Login: PIN sebagai cadangan di bawah tombol Google (sama dengan book) */
-.it-pin-login { margin-top: 1.5rem; }
-.it-pin-login summary { color: var(--bs-secondary-color); font-size: .875rem; cursor: pointer; margin-bottom: .75rem; }
-
 /* Autocomplete */
 .inv-ac { position: relative; }
 .inv-ac-menu {

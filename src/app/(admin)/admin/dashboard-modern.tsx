@@ -1,10 +1,10 @@
 // Dashboard tema modern (v2.10.0). Gaya di public/assets/css/dashboard.css (kelas .ip-dash).
-// Tema klasik tetap memakai ServerPanel + kartu angka di page.tsx. Ganti tema: Pengaturan > Identitas & SSL > Tema tampilan.
+// Ganti varian tema: Pengaturan > Identitas & SSL > Tema tampilan.
 import { formatBytes } from '@/lib/backup';
 import { APP_VERSION, CATEGORIES, HOLDERS, PERIPHERAL_CATS, REPAIR_GROUPS, type Cat, type RepairGroup } from '@/lib/config';
 import { uptimeText, type ServerInfo, type Usage } from '@/lib/server-info';
 import { num } from '@/lib/util';
-import { STATE, backupState, fmt } from './server-panel';
+import { STATE, backupState, fmt } from './server-status';
 
 type Stats = {
   cats: Record<string, Record<string, number>>;

@@ -3,6 +3,12 @@
 Setiap perubahan menaikkan versi di `package.json` (SemVer: perbaikan = patch, fitur = minor, perubahan
 yang perlu langkah manual = major) dan diberi tag git `vX.Y.Z`. Versi tampil di topbar admin dan `/api/health`.
 
+## 2.12.0 — 2026-12-18
+- **Tema Klasik dihapus.** Pilihan Tema tampilan kini: Modern, Modern Kompak, Modern Gelap, Modern Otomatis.
+  Server yang masih menyimpan tema Klasik otomatis memakai Modern; tidak perlu langkah manual.
+- Kode yang hanya dipakai tampilan Klasik ikut dihapus: dashboard kartu angka lama, panel server lama, halaman login
+  lama, dan pengaturan lama `ui_popup` / `ui_login` tidak dibaca lagi.
+
 ## 2.11.0 — 2026-12-18
 - **Tiga tema baru** di Pengaturan > Identitas & SSL > Tema tampilan (semuanya varian Modern):
   - **Modern Kompak**: jarak tabel, form, tombol, kartu, menu, dan popup dirapatkan; ukuran huruf tetap.
