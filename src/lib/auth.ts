@@ -1,4 +1,4 @@
-// Login admin: PIN (akses penuh) atau email sekolah lewat Google (admin, tanpa halaman khusus PIN).
+// Login: PIN (superadmin, akses penuh) atau email sekolah lewat Google (admin atau viewer, lihat ROLES di config.ts).
 // Sesi disimpan di tabel sessions; cookie hanya berisi token acak. Berhenti setelah 30 menit tidak aktif.
 import { createHash, createHmac, randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
@@ -6,7 +6,7 @@ import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { exec, one, value } from './db';
 import { setting, settingSet } from './settings';
-import { PIN_ONLY_PAGES } from './config';
+import { PIN_ONLY_PAGES, VIEWER_PAGES, type Role } from './config';
 
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number, opts: object) => Promise<Buffer>;
 
@@ -20,9 +20,13 @@ const PIN_LOCK_SECONDS = 900;
 export interface Session {
   id: string;
   kind: 'pin' | 'staff';
+  role: Role;
   email: string | null;
   csrf: string;
 }
+
+export const PIN_ACTOR = 'Superadmin (PIN)';
+export const VIEWER_DENIED = 'Akun viewer hanya bisa melihat dan mencari Data Laptop dan Data Chromebook.';
 
 export function secureCookies(): boolean {
   return (process.env.APP_URL || '').startsWith('https://');
@@ -194,7 +198,7 @@ export async function destroySession(): Promise<void> {
   jar.delete(SESSION_COOKIE);
 }
 
-/** Sesi aktif, atau null. Admin email dicek ulang ke daftar Admin Email, jadi penghapusan langsung berlaku. */
+/** Sesi aktif, atau null. Email Google dicek ulang ke daftar Admin & Viewer (beserta perannya), jadi penghapusan dan perubahan peran langsung berlaku. */
 export async function getSession(): Promise<Session | null> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
@@ -207,18 +211,28 @@ export async function getSession(): Promise<Session | null> {
     await exec('DELETE FROM sessions WHERE id = ?', [row.id]);
     return null;
   }
-  if (row.kind === 'staff' && !(await value('SELECT 1 FROM assistants WHERE email = ?', [row.email]))) {
-    await exec('DELETE FROM sessions WHERE id = ?', [row.id]);
-    return null;
+  let role: Role = 'superadmin';
+  if (row.kind === 'staff') {
+    // Peran dibaca ulang setiap permintaan: perubahan peran atau penghapusan email langsung berlaku.
+    const r = await value<string>('SELECT role FROM assistants WHERE email = ?', [row.email]);
+    if (r === null) {
+      await exec('DELETE FROM sessions WHERE id = ?', [row.id]);
+      return null;
+    }
+    role = r === 'viewer' ? 'viewer' : 'admin';
   }
   if (row.idle > 30) await exec('UPDATE sessions SET last_seen = now() WHERE id = ?', [row.id]);
-  return { id: row.id, kind: row.kind, email: row.email, csrf: row.csrf };
+  return { id: row.id, kind: row.kind, role, email: row.email, csrf: row.csrf };
 }
 
 /** Pasang di awal halaman admin. */
 export async function requireStaff(path?: string): Promise<Session> {
   const s = await getSession();
   if (!s) redirect('/admin/login');
+  if (s.role === 'viewer' && !(path && VIEWER_PAGES.includes(path))) {
+    if (path !== '/admin') await setFlash(VIEWER_DENIED, 'danger').catch(() => {});
+    redirect(VIEWER_PAGES[0]);
+  }
   if (path && s.kind !== 'pin' && PIN_ONLY_PAGES.includes(path)) {
     await setFlash('Halaman itu hanya bisa dibuka dengan login PIN admin.', 'danger').catch(() => {});
     redirect('/admin');
@@ -229,7 +243,7 @@ export async function requireStaff(path?: string): Promise<Session> {
 /** Nama pelaku untuk kolom "dicatat oleh". */
 export function actorOf(s: Session | null): string {
   if (!s) return '';
-  return s.kind === 'pin' ? 'Admin (PIN)' : s.email || '';
+  return s.kind === 'pin' ? PIN_ACTOR : s.email || '';
 }
 
 // ---------------------------------------------------------------- pesan sekali tampil

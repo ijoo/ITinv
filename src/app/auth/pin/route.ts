@@ -1,5 +1,5 @@
 // Login dengan PIN admin. 5 kali salah dari satu IP = dikunci 15 menit.
-import { checkPinLogin, createSession, setFlash } from '@/lib/auth';
+import { PIN_ACTOR, checkPinLogin, createSession, setFlash } from '@/lib/auth';
 import { sameOrigin, seeOther } from '@/lib/form';
 import { logEvent } from '@/lib/log';
 
@@ -16,6 +16,6 @@ export async function POST(req: Request) {
     return seeOther('/admin/login?pin=1');
   }
   await createSession('pin');
-  await logEvent('info', 'login', 'Login dengan PIN', '', { actor: 'Admin (PIN)' });
+  await logEvent('info', 'login', 'Login dengan PIN', '', { actor: PIN_ACTOR });
   return seeOther('/admin');
 }

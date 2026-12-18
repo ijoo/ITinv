@@ -1,5 +1,5 @@
 // Komponen tampilan bersama: kerangka panel admin, badge, navigasi halaman, judul kolom yang bisa diurutkan.
-import { ADMIN_MENU, APP_VERSION, HOLDERS, ITEM_STATUS, PER_PAGE, PIN_ONLY_PAGES, type HolderType, type MenuItem } from '@/lib/config';
+import { ADMIN_MENU, APP_VERSION, HOLDERS, ITEM_STATUS, PER_PAGE, PIN_ONLY_PAGES, ROLES, VIEWER_PAGES, type HolderType, type MenuItem } from '@/lib/config';
 import { readFlash, type Session } from '@/lib/auth';
 import { identity } from '@/lib/settings';
 import { itemStatusLabel } from '@/lib/inventory';
@@ -7,13 +7,14 @@ import { asset, qs } from '@/lib/page';
 import { num } from '@/lib/util';
 
 function menuFor(session: Session): MenuItem[] {
-  if (session.kind === 'pin') return ADMIN_MENU;
+  if (session.role === 'superadmin') return ADMIN_MENU;
+  const allowed = (url: string) => (session.role === 'viewer' ? VIEWER_PAGES.includes(url) : !PIN_ONLY_PAGES.includes(url));
   const filter = (items: MenuItem[]): MenuItem[] => items.flatMap((item) => {
     if (item.children) {
       const children = filter(item.children);
       return children.length ? [{ ...item, children }] : [];
     }
-    return PIN_ONLY_PAGES.includes(item.url ?? '') ? [] : [item];
+    return allowed(item.url ?? '') ? [item] : [];
   });
   return filter(ADMIN_MENU);
 }
@@ -42,7 +43,7 @@ export async function AdminPage({ title, active, session, children }: { title: s
           </div>
           <div className="offcanvas-body d-block">
             <div className="ip-sidebar-brand">
-              <a className="ip-brand" href="/admin">
+              <a className="ip-brand" href={session.role === 'viewer' ? VIEWER_PAGES[0] : '/admin'}>
                 <img src={asset('images/logo-white.png')} alt="Logo" />
                 <span>{id.appName}</span>
               </a>
@@ -73,8 +74,9 @@ export async function AdminPage({ title, active, session, children }: { title: s
               <i className="ri-menu-line" />
             </button>
             <h1 className="flex-grow-1">{title}</h1>
-            <span className="ip-version small text-secondary text-nowrap" title={session.kind === 'pin' ? 'Masuk dengan PIN' : 'Masuk sebagai ' + session.email}>
-              {session.kind === 'pin' ? 'PIN' : session.email} · v{APP_VERSION}
+            <span className="ip-version small text-secondary text-nowrap" title={ROLES[session.role].desc}>
+              <span className={'badge me-1 ' + (session.role === 'viewer' ? 'text-bg-secondary' : session.role === 'superadmin' ? 'text-bg-primary' : 'text-bg-info')}>{ROLES[session.role].label}</span>
+              <span className="d-none d-sm-inline">{session.kind === 'pin' ? 'PIN' : session.email} · </span>v{APP_VERSION}
             </span>
             <form method="post" action="/auth/logout">
               <input type="hidden" name="csrf" value={session.csrf} />

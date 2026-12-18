@@ -1,5 +1,5 @@
 // Membaca kiriman form (termasuk nama bersarang "item[label]") dan memeriksa CSRF + asal permintaan.
-import { getSession, safeEqual, type Session } from './auth';
+import { VIEWER_DENIED, getSession, safeEqual, type Session } from './auth';
 import type { Row } from './inventory';
 
 /** FormData -> objek. "item[label]" menjadi { item: { label } }, "ids[]" menjadi array. */
@@ -39,6 +39,7 @@ export function csrfOk(session: Session, sent: unknown): boolean {
 export async function apiSession(req: Request): Promise<Session | Response> {
   const session = await getSession();
   if (!session) return Response.json({ error: 'Sesi berakhir. Silakan masuk lagi.' }, { status: 401 });
+  if (session.role === 'viewer') return Response.json({ error: VIEWER_DENIED }, { status: 403 });
   if (req.method !== 'GET' && (!sameOrigin(req) || !csrfOk(session, req.headers.get('x-csrf-token')))) {
     return Response.json({ error: 'Sesi berakhir. Muat ulang halaman lalu coba lagi.' }, { status: 419 });
   }

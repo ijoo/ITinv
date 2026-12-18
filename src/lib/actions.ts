@@ -1,7 +1,7 @@
 // Kiriman form panel admin (bagian POST setiap halaman PHP). Setiap handler mengembalikan alamat tujuan redirect.
 import { randomBytes } from 'node:crypto';
 import { rmSync } from 'node:fs';
-import { CATEGORIES, HANDOVER_DATE_MODES, HOLDERS, REPAIR_GROUPS, catHas } from './config';
+import { CATEGORIES, HANDOVER_DATE_MODES, HOLDERS, REPAIR_GROUPS, ROLES, catHas } from './config';
 import { exec, one, value } from './db';
 import { actorOf, createSession, pinMatches, pinSet, pinValidFormat, setFlash, setReopen, googleConfig, type Session } from './auth';
 import { THEMES, settingSet } from './settings';
@@ -241,26 +241,28 @@ const handlers: Record<string, Handler> = {
     try {
       if (c.form.action === 'delete') {
         const email = await value<string>('SELECT email::text FROM assistants WHERE id = ?', [id]);
-        if (email === null) throw new InventoryError('Admin tidak ditemukan.');
+        if (email === null) throw new InventoryError('Email tidak ditemukan.');
         await exec('DELETE FROM assistants WHERE id = ?', [id]);
         await exec('DELETE FROM sessions WHERE kind = ? AND email = ?', ['staff', email]);
         await setFlash(email + ' tidak lagi bisa masuk ke panel.');
       } else {
         const email = str(c.form.email).trim().toLowerCase();
         const name = clean(c.form.name, 80);
+        const role = str(c.form.role) === 'viewer' ? 'viewer' : 'admin';
+        const roleLabel = ROLES[role].label.toLowerCase();
         if (!validEmail(email)) throw new InventoryError('Email tidak valid.');
         const { domains } = await googleConfig();
         if (domains.length && !domains.includes(email.split('@')[1])) throw new InventoryError('Harus email sekolah (@' + domains.join(', @') + ').');
         const other = await one('SELECT id FROM assistants WHERE email = ?', [email]);
         if (other && other.id !== id) throw new InventoryError(email + ' sudah terdaftar.');
         if (id) {
-          const n = await exec("UPDATE assistants SET email = ?, name = ?, role = 'admin' WHERE id = ?", [email, name, id]);
-          if (!n) throw new InventoryError('Admin tidak ditemukan.');
-          await setFlash('Admin email disimpan.');
+          const n = await exec('UPDATE assistants SET email = ?, name = ?, role = ? WHERE id = ?', [email, name, role, id]);
+          if (!n) throw new InventoryError('Email tidak ditemukan.');
+          await setFlash(email + ' disimpan sebagai ' + roleLabel + '. Perubahan peran langsung berlaku.');
         } else {
-          if (Number(await value('SELECT COUNT(*) FROM assistants')) >= 50) throw new InventoryError('Admin email paling banyak 50 orang.');
-          await exec("INSERT INTO assistants (email, name, role) VALUES (?, ?, 'admin')", [email, name]);
-          await setFlash('Admin ditambahkan. Ia masuk dari halaman login admin dengan tombol "Masuk dengan Google".');
+          if (Number(await value('SELECT COUNT(*) FROM assistants')) >= 200) throw new InventoryError('Paling banyak 200 email.');
+          await exec('INSERT INTO assistants (email, name, role) VALUES (?, ?, ?)', [email, name, role]);
+          await setFlash(email + ' ditambahkan sebagai ' + roleLabel + '. Masuk dari halaman login dengan tombol "Masuk dengan Google".');
         }
       }
     } catch (e) {

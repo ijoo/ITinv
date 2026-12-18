@@ -1,5 +1,5 @@
 // Semua form panel admin dikirim ke /do/<alamat halaman>?<query halaman>. Setelah diproses, kembali ke halaman (303).
-import { getSession, actorOf, setFlash } from '@/lib/auth';
+import { VIEWER_DENIED, getSession, actorOf, setFlash } from '@/lib/auth';
 import { runAction } from '@/lib/actions';
 import { PIN_ONLY_PAGES } from '@/lib/config';
 import { runAs } from '@/lib/ctx';
@@ -25,6 +25,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ path: string[]
   }
   if (!sameOrigin(req) || !csrfOk(session, fd.get('csrf'))) {
     await setFlash('Sesi formulir berakhir. Silakan coba lagi.', 'danger');
+    return seeOther(back);
+  }
+  if (session.role === 'viewer') {
+    // Viewer hanya melihat: semua kiriman form (tambah, ubah, hapus, pulihkan, impor) ditolak.
+    await setFlash(VIEWER_DENIED, 'danger');
     return seeOther(back);
   }
   if (session.kind !== 'pin' && PIN_ONLY_PAGES.includes(path)) {

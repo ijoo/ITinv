@@ -8,7 +8,7 @@ baru dengan satu perintah. Fiturnya sama dengan versi lama:
 - **Periferal**: Printer, Switch, Access Point, Monitor, PC (per ruangan).
 - **Perbaikan (FPP)**: laptop, Chromebook, periferal, lain-lain; cetak FPP A5; selesai diperbaiki / diganti baru.
 - **Pengaturan**: Jenjang, Form Serah Terima, Identitas, Impor/Ekspor CSV (pratinjau sebelum simpan),
-  **Backup & Restore** database (lokal + Google Drive), Hapus Massal + batalkan impor, Admin Email (login Google),
+  **Backup & Restore** database (lokal + Google Drive), Hapus Massal + batalkan impor, Admin & Viewer (login Google dengan peran Admin / Viewer),
   Login Google, Ganti PIN, dan **Log** (error / peringatan / kejadian penting beserta penyebabnya).
 - Login: **PIN admin** (akses penuh, kunci 15 menit setelah 5 kali salah) dan **Google** untuk admin email.
 
@@ -125,7 +125,18 @@ berikutnya. Untuk memulihkan: unduh file dari Drive, lalu unggah di kotak Restor
 2. Google Cloud Console → OAuth consent screen (Internal bila Google Workspace) → Credentials → OAuth client ID
    (Web application). Redirect URI: `https://DOMAIN/auth/callback`.
 3. Isi Client ID, Client Secret, dan domain email di **Pengaturan > Login Google** (login PIN), lalu daftarkan
-   email di **Pengaturan > Admin Email**.
+   email di **Pengaturan > Admin & Viewer** beserta perannya.
+
+## Peran pengguna
+
+| Peran | Cara masuk | Akses |
+|---|---|---|
+| **Superadmin** | PIN | Semua menu, termasuk Identitas & SSL, Backup & Restore, Hapus Massal, Admin & Viewer, Login Google, Ganti PIN, Log. |
+| **Admin** | Google (email terdaftar, peran Admin) | Kelola semua data: tambah, ubah, hapus, serah terima, perbaikan, impor/ekspor, Trash. |
+| **Viewer** | Google (email terdaftar, peran Viewer) | Hanya melihat dan mencari Data Laptop dan Data Chromebook. Tidak bisa menambah, mengubah, menghapus, atau ekspor. |
+
+Peran diubah di **Pengaturan > Admin & Viewer** dan langsung berlaku, juga untuk pengguna yang sedang login.
+Batasan viewer dicek di server (halaman, form, API, ekspor), bukan hanya dengan menyembunyikan tombol.
 
 ## Trash (data terhapus)
 
@@ -137,7 +148,7 @@ impor) masuk **Pengaturan > Trash** dan bisa dipulihkan selama **30 hari**. Sete
 - Bila bentrok (mis. label atau NIP sudah dipakai data baru), pemulihan ditolak dengan penjelasan.
 - Tab **Sudah dipulihkan** / **Semua riwayat** menampilkan siapa menghapus dan memulihkan apa.
 - **Hapus permanen** satu data dan **Kosongkan Trash** khusus login PIN, dan tercatat di Log.
-- Admin Email (akses login) tidak masuk Trash.
+- Admin & Viewer (akses login) tidak masuk Trash.
 
 ## Tema tampilan
 

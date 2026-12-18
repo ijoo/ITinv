@@ -175,12 +175,27 @@ export const ADMIN_MENU: MenuItem[] = [
     { label: 'Backup & Restore', url: '/admin/backup', icon: 'ri-database-2-line' },
     { label: 'Hapus Massal', url: '/admin/bulk-delete', icon: 'ri-delete-bin-2-line' },
     { label: 'Trash', url: '/admin/trash', icon: 'ri-recycle-line' },
-    { label: 'Admin Email', url: '/admin/assistants', icon: 'ri-shield-user-line' },
+    { label: 'Admin & Viewer', url: '/admin/assistants', icon: 'ri-shield-user-line' },
     { label: 'Login Google', url: '/admin/google', icon: 'ri-google-line' },
     { label: 'Ganti PIN', url: '/admin/pin', icon: 'ri-lock-password-line' },
     { label: 'Log', url: '/admin/logs', icon: 'ri-file-list-3-line' },
   ] },
 ];
+
+/**
+ * Peran: superadmin = login PIN (semua menu); admin dan viewer = email Google yang terdaftar di Pengaturan > Admin &
+ * Viewer. Admin: semua menu kecuali PIN_ONLY_PAGES. Viewer: hanya melihat dan mencari di VIEWER_PAGES.
+ */
+export type Role = 'superadmin' | 'admin' | 'viewer';
+export const ROLES: Record<Role, { label: string; desc: string }> = {
+  superadmin: { label: 'Superadmin', desc: 'Login PIN: semua menu, termasuk pengaturan sistem.' },
+  admin: { label: 'Admin', desc: 'Kelola semua data: tambah, ubah, hapus, serah terima, perbaikan, impor/ekspor.' },
+  viewer: { label: 'Viewer', desc: 'Hanya melihat dan mencari Data Laptop dan Data Chromebook. Tidak bisa menambah, mengubah, menghapus, atau ekspor.' },
+};
+/** Peran yang bisa diberikan ke email Google. */
+export const GOOGLE_ROLES: Role[] = ['admin', 'viewer'];
+/** Halaman yang boleh dibuka viewer (yang pertama = halaman awal viewer). */
+export const VIEWER_PAGES = ['/admin/laptops', '/admin/chromebooks'];
 
 /** Halaman yang hanya bisa dibuka setelah masuk dengan PIN; disembunyikan dari menu login email. */
 export const PIN_ONLY_PAGES = ['/admin/assistants', '/admin/google', '/admin/pin', '/admin/bulk-delete', '/admin/identity', '/admin/backup', '/admin/logs'];

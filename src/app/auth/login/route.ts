@@ -1,4 +1,4 @@
-// Mulai login Google untuk panel admin (pengguna didaftarkan di Pengaturan > Admin Email).
+// Mulai login Google untuk panel admin (pengguna didaftarkan di Pengaturan > Admin & Viewer).
 import { googleReady, setFlash } from '@/lib/auth';
 import { seeOther } from '@/lib/form';
 import { googleAuthUrl } from '@/lib/google';

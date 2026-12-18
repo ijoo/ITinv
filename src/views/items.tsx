@@ -31,19 +31,21 @@ export async function ItemsView({ cat, params, session }: { cat: Cat; params: Pa
   const repairUrl = REPAIR_GROUPS[isAssign ? (cat as 'laptop' | 'chromebook') : 'peripheral'][2];
   const statuses = isAssign ? Object.keys(ITEM_STATUS) : ['available', 'repair', 'broken', 'lost', 'disposed'];
   const sortTh = (k: string, label: string) => <SortTh query={query} current={String(f.sort)} def="label" k={k} label={label} />;
-  const cols = 3 + (hasSpec ? 1 : 0) + (hasRoom ? 1 : 0) + (!hasSpec ? 1 : 0) + (isAssign ? 1 : 0) + 1;
+  // Viewer: hanya melihat dan mencari (tanpa tombol, tanpa tautan ke halaman lain, tanpa popup form).
+  const ro = session.role === 'viewer';
+  const cols = 3 + (hasSpec ? 1 : 0) + (hasRoom ? 1 : 0) + (!hasSpec ? 1 : 0) + (isAssign ? 1 : 0) + (ro ? 0 : 1);
 
   return (
     <AdminPage title={'Data ' + what} active={c.url} session={session}>
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <p className="text-secondary mb-0">{num(total)} {what}{filtered ? ' sesuai filter' : ''}.</p>
-        <div className="d-flex flex-wrap gap-2">
+        {ro ? null : <div className="d-flex flex-wrap gap-2">
           <a className="btn btn-light" href={'/admin/import?type=' + cat}><i className="ri-file-upload-line me-1" />Impor</a>
           <a className="btn btn-light" href={'/export' + c.url.replace('/admin', '') + qs(f)} title={'Unduh CSV ' + (filtered ? 'sesuai filter' : 'semua data')}>
             <i className="ri-file-download-line me-1" />Ekspor ({num(total)})
           </a>
           <button className="btn btn-primary" type="button" data-edit="{}" data-edit-target="#item-modal"><i className="ri-add-line me-1" />Tambah</button>
-        </div>
+        </div>}
       </div>
       <div className="card">
         <div className="card-body">
@@ -98,10 +100,10 @@ export async function ItemsView({ cat, params, session }: { cat: Cat; params: Pa
               <thead><tr>
                 {sortTh('brand', hasModel ? 'Brand / Type' : 'Brand')}{sortTh('label', 'Label')}
                 {hasSpec ? <th>Spesifikasi</th> : null}{hasRoom ? <th>Ruangan</th> : null}{!hasSpec ? <th>Tahun</th> : null}
-                <th>Status</th>{isAssign ? sortTh('holder', 'Pemegang') : null}<th className="text-end">Aksi</th>
+                <th>Status</th>{isAssign ? sortTh('holder', 'Pemegang') : null}{ro ? null : <th className="text-end">Aksi</th>}
               </tr></thead>
               <tbody>
-                {!rows.length ? <Empty cols={cols}>{filtered ? 'Tidak ada hasil.' : `Belum ada ${what}. Tambah satu per satu, atau impor dari CSV.`}</Empty> : null}
+                {!rows.length ? <Empty cols={cols}>{filtered ? 'Tidak ada hasil.' : ro ? `Belum ada ${what}.` : `Belum ada ${what}. Tambah satu per satu, atau impor dari CSV.`}</Empty> : null}
                 {rows.map((i) => (
                   <tr key={i.id}>
                     <td>
@@ -110,7 +112,7 @@ export async function ItemsView({ cat, params, session }: { cat: Cat; params: Pa
                       {i.note && !isAssign ? <div className="small text-secondary">{i.note}</div> : null}
                     </td>
                     <td>
-                      {isAssign ? <a className="fw-semibold" href={c.track_url + '?item=' + i.id}>{i.label}</a> : <span className="fw-semibold">{i.label}</span>}
+                      {isAssign && !ro ? <a className="fw-semibold" href={c.track_url + '?item=' + i.id}>{i.label}</a> : <span className="fw-semibold">{i.label}</span>}
                       {i.serial ? <div className="small text-secondary">SN {i.serial}</div> : null}
                     </td>
                     {hasSpec ? <td className="small">{specText(i)}</td> : null}
@@ -118,20 +120,20 @@ export async function ItemsView({ cat, params, session }: { cat: Cat; params: Pa
                     {!hasSpec ? <td>{i.year ?? ''}</td> : null}
                     <td>
                       <ItemBadge status={i.status} cat={cat} />
-                      {i.repair_count ? <div><a className="small" href={repairUrl + '?item=' + i.id}>{i.repair_count}× perbaikan</a></div> : null}
+                      {i.repair_count ? <div className="small">{ro ? <span className="text-secondary">{i.repair_count}× perbaikan</span> : <a href={repairUrl + '?item=' + i.id}>{i.repair_count}× perbaikan</a>}</div> : null}
                     </td>
                     {isAssign ? (
                       <td>
                         {i.holder_name ? (
                           <>
-                            <a href={c.track_url + '?holder=' + i.holder_id}>{i.holder_name}</a> <LevelBadge level={i.holder_level} />
+                            {ro ? i.holder_name : <a href={c.track_url + '?holder=' + i.holder_id}>{i.holder_name}</a>} <LevelBadge level={i.holder_level} />
                             {i.holder_status === h!.out ? <> <PersonBadge type={c.holder!} status={i.holder_status} /></> : null}
                             <div className="small text-secondary">sejak {fmtDate(i.since)}</div>
                           </>
                         ) : null}
                       </td>
                     ) : null}
-                    <td className="text-end text-nowrap">
+                    {ro ? null : <td className="text-end text-nowrap">
                       {isAssign && i.status === 'available' ? (
                         <a className="btn btn-light btn-sm me-1" href={`${c.assign_url}?give=1&item=${i.id}`} title={'Pinjamkan ke ' + h!.label.toLowerCase()}>
                           <i className="ri-user-shared-line" /><span className="visually-hidden">Pinjamkan</span>
@@ -156,7 +158,7 @@ export async function ItemsView({ cat, params, session }: { cat: Cat; params: Pa
                         <input type="hidden" name="action" value="delete" />
                         <button className="btn btn-danger btn-sm" type="submit" aria-label="Hapus"><i className="ri-delete-bin-line" /></button>
                       </form>
-                    </td>
+                    </td>}
                   </tr>
                 ))}
               </tbody>
@@ -166,6 +168,7 @@ export async function ItemsView({ cat, params, session }: { cat: Cat; params: Pa
         </div>
       </div>
 
+      {ro ? null : <>
       <div className="modal fade" id="item-modal" tabIndex={-1} aria-labelledby="item-title" aria-hidden="true">
         <div className="modal-dialog modal-lg modal-fullscreen-md-down">
           <form className="modal-content" method="post" action={action}>
@@ -224,6 +227,7 @@ export async function ItemsView({ cat, params, session }: { cat: Cat; params: Pa
       {reopen?.modal === '#item-modal' ? (
         <span hidden data-reopen="#item-modal" data-reopen-data={json(reopen.data ?? {})} data-reopen-error={reopen.error ?? ''} />
       ) : null}
+      </>}
     </AdminPage>
   );
 }

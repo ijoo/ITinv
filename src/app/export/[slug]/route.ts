@@ -1,5 +1,5 @@
 // Ekspor CSV sesuai filter halaman Data <barang> dan Serah Terima: /export/<halaman>?<filter>.
-import { getSession } from '@/lib/auth';
+import { VIEWER_DENIED, getSession } from '@/lib/auth';
 import { csvResponse, exportRows, importTypes } from '@/lib/csv';
 import { assignmentFilters, isFiltered, itemFilters } from '@/lib/filters';
 import { seeOther } from '@/lib/form';
@@ -9,7 +9,9 @@ import { today } from '@/lib/util';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request, ctx: { params: Promise<{ slug: string }> }) {
-  if (!(await getSession())) return seeOther('/admin/login');
+  const session = await getSession();
+  if (!session) return seeOther('/admin/login');
+  if (session.role === 'viewer') return new Response(VIEWER_DENIED, { status: 403 });
   const { slug } = await ctx.params;
   const route = pageRoute(slug);
   const q = new URL(req.url).searchParams;

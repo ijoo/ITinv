@@ -3,6 +3,16 @@
 Setiap perubahan menaikkan versi di `package.json` (SemVer: perbaikan = patch, fitur = minor, perubahan
 yang perlu langkah manual = major) dan diberi tag git `vX.Y.Z`. Versi tampil di topbar admin dan `/api/health`.
 
+## 2.14.0 — 2026-12-18
+- **Peran pengguna**: Superadmin (login PIN), Admin (Google), dan **Viewer** (Google, baru).
+  - Viewer hanya bisa melihat dan mencari Data Laptop dan Data Chromebook: tanpa tombol tambah, ubah, hapus,
+    pinjamkan, perbaikan, impor, atau ekspor, dan tanpa menu lain. Halaman lain diarahkan ke Data Laptop.
+  - Batasan dicek di server: kiriman form, API, ekspor CSV, dan halaman lain ditolak untuk viewer.
+  - Peran dibaca ulang setiap permintaan, jadi perubahan peran langsung berlaku untuk sesi yang sedang aktif.
+- Pengaturan **Admin Email** menjadi **Admin & Viewer**: kolom dan pilihan Peran saat menambah/mengubah email.
+  Email yang sudah terdaftar tetap berperan Admin. Batas daftar dinaikkan menjadi 200 email.
+- Topbar menampilkan peran (Superadmin / Admin / Viewer). Pelaku login PIN di log kini tercatat "Superadmin (PIN)".
+
 ## 2.13.0 — 2026-12-18
 - **Trash** (Pengaturan > Trash): data yang dihapus bisa dipulihkan selama 30 hari, lalu dihapus permanen otomatis.
   - Berlaku untuk guru, siswa, barang, master, serah terima, FPP, dan jenjang, termasuk hapus massal, hapus beberapa

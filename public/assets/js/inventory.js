@@ -215,7 +215,8 @@
     if (title) { title.textContent = data.id ? title.dataset.titleEdit : title.dataset.titleAdd; }
     Object.keys(data).forEach(function (key) {
       var f = form.elements[key];
-      if (!f || key === 'id' || !f.name) { return; }
+      // RadioNodeList (pilihan radio, mis. peran): .value memilih radio yang nilainya sama.
+      if (!f || key === 'id' || (!f.name && !(window.RadioNodeList && f instanceof RadioNodeList))) { return; }
       f.value = data[key] == null ? '' : data[key];
     });
     var err = modalEl.querySelector('[data-form-error]');

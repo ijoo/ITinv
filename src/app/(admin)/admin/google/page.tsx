@@ -48,7 +48,7 @@ export default async function GooglePage() {
                 <li className="mb-2"><strong>Credentials → Create Credentials → OAuth client ID</strong>, tipe <strong>Web application</strong>.</li>
                 <li className="mb-2">Authorized JavaScript origins:<br /><code>{appUrl()}</code></li>
                 <li className="mb-2">Authorized redirect URIs:<br /><code>{googleRedirectUri()}</code></li>
-                <li>Salin Client ID dan Client Secret ke form di samping, lalu Simpan. Daftarkan email di menu Admin Email, lalu coba masuk dari halaman login admin.</li>
+                <li>Salin Client ID dan Client Secret ke form di samping, lalu Simpan. Daftarkan email di menu Admin & Viewer, lalu coba masuk dari halaman login admin.</li>
               </ol>
               {appUrl().startsWith('http://') ? <div className="alert alert-warning mt-3 mb-0">Google hanya menerima alamat <strong>https://</strong> (kecuali localhost). Pasang domain + SSL dulu: <code>sudo itinv-domain nama.domain.sch.id</code>.</div> : null}
             </div>
