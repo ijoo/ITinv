@@ -51,9 +51,13 @@ export default async function BackupPage() {
                 <Csrf session={session} />
                 <input type="hidden" name="action" value="restore" />
                 <div className="mb-2">
-                  <label className="form-label" htmlFor="bk-file">File backup dari komputer (.dump)</label>
-                  <input className="form-control" id="bk-file" name="file" type="file" accept=".dump,application/octet-stream" />
-                  <div className="form-text">Maksimal {formatBytes(RESTORE_MAX_BYTES)}. Atau pilih backup yang ada di server:</div>
+                  <label className="form-label" htmlFor="bk-file">File backup dari komputer (.dump, atau app.sqlite versi lama)</label>
+                  <input className="form-control" id="bk-file" name="file" type="file" accept=".dump,.sqlite,.sqlite3,.db,application/octet-stream,application/vnd.sqlite3,application/x-sqlite3" />
+                  <div className="form-text">
+                    Maksimal {formatBytes(RESTORE_MAX_BYTES)}. <strong>app.sqlite</strong> dari aplikasi versi PHP lama (folder <code>storage/</code>)
+                    otomatis dikonversi: guru, siswa, jenjang, master, barang, serah terima, FPP, dan admin; PIN admin tetap yang sekarang.
+                    Atau pilih backup yang ada di server:
+                  </div>
                 </div>
                 <div className="mb-3">
                   <select className="form-select" name="backup" aria-label="Backup di server" defaultValue="">

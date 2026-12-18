@@ -179,7 +179,7 @@ export async function restoreBackup(file: string): Promise<string> {
 
 /** Simpan file unggahan ke folder sementara. Pemanggil wajib menghapusnya. */
 export async function saveUpload(f: File): Promise<string> {
-  if (!f || f.size === 0) throw new InventoryError('Pilih file backup (.dump) dulu.');
+  if (!f || f.size === 0) throw new InventoryError('Pilih file backup (.dump atau app.sqlite) dulu.');
   if (f.size > RESTORE_MAX_BYTES) throw new InventoryError('File lebih dari 60 MB. Pulihkan dari server: sudo itinv-restore FILE');
   const path = join(tmpdir(), `itinv-upload-${randomBytes(6).toString('hex')}.dump`);
   writeFileSync(path, new Uint8Array(await f.arrayBuffer()), { mode: 0o600 });

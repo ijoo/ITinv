@@ -18,6 +18,7 @@ import { tx } from './db';
 import { InventoryError, clean, int, isDate, own, str, today, validEmail } from './util';
 import { qs } from './page';
 import { backupPath, createBackup, formatBytes, restoreBackup, saveUpload } from './backup';
+import { importLegacySqlite, isSqlite } from './legacy-import';
 import { driveBackup, driveDisconnect, driveSaveSchedule, driveState, scheduleText } from './drive';
 import { errorText, logClear, logEvent, logMarkSeen } from './log';
 import { EMAIL_RE, SSL_ACTION_LABEL, cleanDomain, privateIpv4, sslRequest, validDomain, validIpv4, type SslAction } from './ssl';
@@ -358,6 +359,7 @@ const handlers: Record<string, Handler> = {
       label = str(c.form.backup);
     }
     if (!file) throw new InventoryError('Pilih file backup dari komputer atau dari daftar backup di server.');
+    if (tmp && isSqlite(tmp)) return legacyRestore(tmp, label);
     let before: string;
     try {
       before = await restoreBackup(file);
@@ -393,6 +395,24 @@ const handlers: Record<string, Handler> = {
     throw new InventoryError('Aksi tidak dikenal.');
   },
 };
+
+/** Restore dari database versi PHP lama (app.sqlite): data dikonversi ke PostgreSQL. */
+async function legacyRestore(tmp: string, label: string): Promise<string> {
+  let r: Awaited<ReturnType<typeof importLegacySqlite>>;
+  try {
+    r = await importLegacySqlite(tmp);
+  } catch (e) {
+    await logEvent('error', 'restore', 'Impor database lama ' + label + ' gagal: ' + errorText(e));
+    throw e;
+  } finally {
+    rmSync(tmp, { force: true });
+  }
+  const summary = r.counts.filter(([, n]) => n > 0).map(([what, n]) => n + ' ' + what).join(', ') || 'kosong';
+  await logEvent('warning', 'restore', 'Data diganti isi database versi lama ' + label + ' (' + summary + ')', 'Kondisi sebelum impor: ' + r.before);
+  await setFlash('Database versi lama (' + label + ') berhasil dipindahkan: ' + summary
+    + '. PIN admin tetap PIN yang sekarang. Kondisi sebelumnya disimpan sebagai ' + r.before + '.');
+  return '/admin/backup';
+}
 
 /** Pengaturan > Trash: pulihkan (semua admin); hapus permanen dan kosongkan (khusus PIN). */
 async function trashAction(c: ActionCtx): Promise<string> {

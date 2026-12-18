@@ -3,6 +3,16 @@
 Setiap perubahan menaikkan versi di `package.json` (SemVer: perbaikan = patch, fitur = minor, perubahan
 yang perlu langkah manual = major) dan diberi tag git `vX.Y.Z`. Versi tampil di topbar admin dan `/api/health`.
 
+## 2.16.0 — 2026-12-18
+- **Pulihkan dari database versi PHP lama (app.sqlite).** Unggah `app.sqlite` di Pengaturan > Backup & Restore (kotak
+  Restore yang sama dengan file .dump). File dikenali otomatis dan dikonversi ke PostgreSQL dengan id yang sama, jadi
+  riwayat serah terima, FPP, dan master tetap tersambung.
+  - Ikut dibawa: jenjang, guru, siswa, master, barang, serah terima, FPP, riwayat impor, dan admin Google. Pengaturan
+    tanggal form juga ikut, dan login Google bila di sini belum diisi.
+  - PIN admin tetap PIN yang sekarang. Log dan Trash server ini tidak diganti.
+  - Kondisi sebelumnya otomatis dibackup. Satu transaksi: bila gagal, data tidak berubah.
+  - File yang bukan database Inventory IT lama ditolak dengan pesan yang jelas.
+
 ## 2.15.0 — 2026-12-18
 - Peringatan "N error dalam 7 hari terakhir" di Dashboard kini bisa ditutup: tombol **Tutup** di Dashboard atau
   **Tandai sudah dibaca** di Pengaturan > Log. Peringatan muncul lagi hanya bila ada error baru. Ada juga tombol

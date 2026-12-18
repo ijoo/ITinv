@@ -176,8 +176,18 @@ Halaman cetak (Serah Terima, FPP) selalu terang. Kodenya:
 
 ## Impor data dari versi PHP lama
 
-Versi baru dimulai dari database kosong. Ekspor dari versi lama (Pengaturan > Impor / Ekspor) lalu impor di sini
-dengan urutan: Guru, Siswa, Master, Data Laptop/Chromebook/periferal, lalu Serah Terima (riwayat). Format kolom CSV sama.
+**Cara termudah: pulihkan langsung file database lama.** Ambil `storage/app.sqlite` dari server versi PHP, lalu di
+**Pengaturan > Backup & Restore**, unggah di kotak *Restore*, ketik `PULIHKAN`, lalu **Pulihkan**. File dikenali
+otomatis dan dikonversi ke PostgreSQL dengan id yang sama, jadi riwayat serah terima, FPP, dan master tetap tersambung:
+
+- Ikut dibawa: jenjang, guru, siswa, master, semua barang, serah terima, FPP, riwayat impor, dan daftar admin Google.
+  Pengaturan tanggal form serah terima juga ikut. Login Google hanya ikut bila di sini belum diisi.
+- **Tidak** ikut: PIN admin (tetap PIN yang sekarang), Log, dan Trash.
+- Seluruh data sekarang diganti. Kondisi sebelumnya otomatis dibackup ("Sebelum restore"). Bila ada data yang tidak
+  bisa disalin, database tidak berubah.
+
+Cara lain: ekspor CSV dari versi lama (Pengaturan > Impor / Ekspor) lalu impor di sini dengan urutan Guru, Siswa,
+Master, Data Laptop/Chromebook/periferal, lalu Serah Terima (riwayat). Format kolom CSV sama.
 
 ## Development
 
