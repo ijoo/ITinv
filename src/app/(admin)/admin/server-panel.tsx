@@ -3,11 +3,11 @@ import { formatBytes } from '@/lib/backup';
 import { APP_VERSION } from '@/lib/config';
 import { uptimeText, type ServerInfo, type ServiceState, type Usage } from '@/lib/server-info';
 
-const fmt = new Intl.DateTimeFormat('id-ID', {
+export const fmt = new Intl.DateTimeFormat('id-ID', {
   timeZone: process.env.TZ || 'Asia/Jakarta', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
 });
 
-const STATE: Record<ServiceState, [string, string]> = {
+export const STATE: Record<ServiceState, [string, string]> = {
   running: ['Berjalan', 'text-bg-success'],
   off: ['Mati', 'text-bg-danger'],
   failed: ['Gagal', 'text-bg-danger'],
@@ -32,13 +32,18 @@ function Bar({ u, text }: { u: Usage; text?: string }) {
   );
 }
 
-export function ServerPanel({ info, admin }: { info: ServerInfo; admin: boolean }) {
-  const b = info.backup;
+/** Status backup harian: [teks, kelas badge]. Dipakai juga oleh dashboard tema modern. */
+export function backupState(b: ServerInfo['backup']): [string, string] {
   const ageH = b.lastDaily ? (Date.now() - b.lastDaily.time.getTime()) / 3600_000 : Infinity;
   const failed = b.lastResult !== '' && b.lastResult !== 'success';
-  const [bText, bClass] = failed ? ['Gagal terakhir kali', 'text-bg-danger']
+  return failed ? ['Gagal terakhir kali', 'text-bg-danger']
     : ageH <= 36 ? ['OK', 'text-bg-success']
     : b.lastDaily ? ['Terlambat', 'text-bg-warning'] : ['Belum ada', 'text-bg-secondary'];
+}
+
+export function ServerPanel({ info, admin }: { info: ServerInfo; admin: boolean }) {
+  const b = info.backup;
+  const [bText, bClass] = backupState(b);
   const d = b.drive;
   return (
     <>

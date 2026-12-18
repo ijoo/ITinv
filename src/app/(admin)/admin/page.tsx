@@ -7,14 +7,16 @@ import { AdminPage } from '@/components/ui';
 import { serverInfo } from '@/lib/server-info';
 import { ServerPanel } from './server-panel';
 import { logProblems } from '@/lib/log';
+import { uiTheme } from '@/lib/settings';
+import { ModernDashboard } from './dashboard-modern';
 
 type Card = [label: string, n: number, icon: string, url: string];
 
 export default async function Dashboard() {
   const session = await requireStaff('/admin');
   const pin = session.kind === 'pin';
-  const [s, repairCounts, problems, server] = await Promise.all([
-    inventoryStats(), repairsOpenCounts(), pin ? logProblems(7) : Promise.resolve({ error: 0, warning: 0 }), serverInfo(),
+  const [s, repairCounts, problems, server, theme] = await Promise.all([
+    inventoryStats(), repairsOpenCounts(), pin ? logProblems(7) : Promise.resolve({ error: 0, warning: 0 }), serverInfo(), uiTheme(),
   ]);
   const down = server.services.filter((x) => x.state !== 'running' && x.state !== 'active' && !x.optional);
   const cards: [string, Card[]][] = [
@@ -67,6 +69,7 @@ export default async function Dashboard() {
           </div>
         );
       })}
+      {theme === 'modern' ? <ModernDashboard server={server} admin={pin} stats={s} repairs={repairCounts} fleet={ASSIGN_CATS} /> : <>
       <ServerPanel info={server} admin={pin} />
       {cards.map(([group, list]) => (
         <div key={group}>
@@ -85,6 +88,7 @@ export default async function Dashboard() {
           </div>
         </div>
       ))}
+      </>}
     </AdminPage>
   );
 }

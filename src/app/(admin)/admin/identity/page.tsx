@@ -2,7 +2,7 @@
 // situs (domain / IP) dengan sertifikat SSL Let's Encrypt dan perpanjangan otomatisnya. Perubahan alamat/SSL
 // dijalankan di server oleh itinv-domain (root) lewat itinv-ssl.path; lihat src/lib/ssl.ts.
 import { requireStaff } from '@/lib/auth';
-import { LOGIN_STYLES, POPUP_STYLES, identity, settings } from '@/lib/settings';
+import { THEMES, identity, settings, uiTheme } from '@/lib/settings';
 import { SSL_ACTION_LABEL, sslInfo, sslJob } from '@/lib/ssl';
 import { AdminPage, Csrf } from '@/components/ui';
 
@@ -13,8 +13,8 @@ const isIpv4 = (s: string) => /^\d{1,3}(\.\d{1,3}){3}$/.test(s);
 
 export default async function IdentityPage() {
   const session = await requireStaff('/admin/identity');
-  const [id, info, saved] = await Promise.all([
-    identity(), sslInfo(), settings(['ssl_domain', 'ssl_ip', 'ssl_email', 'ssl_primary', 'ssl_enabled', 'ui_popup', 'ui_login']),
+  const [id, info, saved, theme] = await Promise.all([
+    identity(), sslInfo(), settings(['ssl_domain', 'ssl_ip', 'ssl_email', 'ssl_primary', 'ssl_enabled']), uiTheme(),
   ]);
   const job = sslJob();
   const busy = job?.state === 'queued' || job?.state === 'running';
@@ -58,18 +58,11 @@ export default async function IdentityPage() {
                   <div className="form-text">Dipakai di tanda tangan form, mis. &quot;BSD, 15 November 2026&quot;.</div>
                 </div>
                 <div className="mb-3">
-                  <label className="form-label" htmlFor="id-popup">Tampilan popup</label>
-                  <select className="form-select" id="id-popup" name="ui_popup" defaultValue={POPUP_STYLES[saved.ui_popup ?? ''] ? saved.ui_popup! : 'modern'}>
-                    {Object.entries(POPUP_STYLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  <label className="form-label" htmlFor="id-theme">Tema tampilan</label>
+                  <select className="form-select" id="id-theme" name="ui_theme" defaultValue={theme}>
+                    {Object.entries(THEMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                   </select>
-                  <div className="form-text">Gaya jendela form, konfirmasi, dan notifikasi. Pilih Klasik untuk kembali ke tampilan sebelum v2.8.0.</div>
-                </div>
-                <div className="mb-3">
-                  <label className="form-label" htmlFor="id-login">Tampilan halaman login</label>
-                  <select className="form-select" id="id-login" name="ui_login" defaultValue={LOGIN_STYLES[saved.ui_login ?? ''] ? saved.ui_login! : 'modern'}>
-                    {Object.entries(LOGIN_STYLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                  </select>
-                  <div className="form-text">Pilih Klasik untuk kembali ke halaman login sebelum v2.9.0.</div>
+                  <div className="form-text">Modern: dashboard, halaman login, form, konfirmasi, dan notifikasi bergaya baru. Klasik: tampilan sebelum v2.8.0.</div>
                 </div>
                 <button className="btn btn-primary" type="submit">Simpan</button>
               </form>

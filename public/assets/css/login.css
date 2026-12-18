@@ -1,7 +1,7 @@
 /*
  * Halaman login tampilan modern (v2.9.0), markup di src/components/login.tsx. Semua aturan di bawah .ip-signin, jadi
  * tidak menyentuh tampilan klasik (.ip-login). Kembali ke tampilan lama: Pengaturan > Identitas & SSL >
- * Tampilan halaman login > Klasik.
+ * Tema tampilan > Klasik.
  */
 
 .ip-signin {

@@ -1,13 +1,13 @@
 /*
- * Tampilan popup modern (v2.8.0): SweetAlert2 dan toast. Aktif hanya bila <html data-popup="modern">, yang diatur
- * di Pengaturan > Identitas & SSL > Tampilan popup. Pilih "Klasik" di sana untuk kembali ke tampilan lama; file ini
+ * Tampilan popup modern (v2.8.0): SweetAlert2 dan toast. Aktif hanya bila <html data-theme="modern">, yang diatur
+ * di Pengaturan > Identitas & SSL > Tema tampilan. Pilih "Klasik" di sana untuk kembali ke tampilan lama; file ini
  * lalu tidak melakukan apa pun. Gayanya ada di css/popup.css (semua aturan diawali html[data-popup="modern"]).
  * Dimuat setelah SweetAlert2 dan sebelum ipeka.js (lihat scripts/copy-vendor.mjs).
  */
 window.IpekaPopup = (function () {
   'use strict';
 
-  if (document.documentElement.dataset.popup !== 'modern' || typeof Swal === 'undefined') { return null; }
+  if (document.documentElement.dataset.theme !== 'modern' || typeof Swal === 'undefined') { return null; }
 
   var ICONS = {
     warning: 'ri-error-warning-line',

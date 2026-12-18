@@ -1,0 +1,276 @@
+/*
+ * Dashboard tema modern (v2.10.0), markup di src/app/(admin)/admin/dashboard-modern.tsx. Semua aturan di bawah
+ * .ip-dash, kecuali peringatan di atas dashboard (html[data-theme="modern"]). Kembali ke tampilan lama:
+ * Pengaturan > Identitas & SSL > Tema tampilan > Klasik.
+ */
+
+.ip-dash {
+  --dash-line: #E6EAF0;
+  --dash-soft: #F6F8FB;
+  --dash-radius: 14px;
+  --dash-ok: #15803D;
+  --dash-warn: #B4530F;
+  --dash-danger: #B42318;
+  --dash-muted: #667085;
+  --seg-assigned: #034EA2;
+  --seg-available: #16A34A;
+  --seg-repair: #2EA3DC;
+  --seg-problem: #E96E24;
+  --seg-other: #A3ADBB;
+  display: grid;
+  gap: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ kartu dasar */
+.ip-dash-card {
+  background: #fff;
+  border: 1px solid var(--dash-line);
+  border-radius: var(--dash-radius);
+  box-shadow: 0 1px 2px rgba(16, 34, 69, .04);
+  padding: 1.125rem 1.25rem 1.25rem;
+  min-width: 0;
+}
+.ip-dash-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+  margin-bottom: 1rem;
+}
+.ip-dash-title {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin: 0;
+  font-family: "Outfit", "Inter", sans-serif;
+  font-weight: 600;
+  font-size: 1.05rem;
+  color: var(--ip-navy);
+}
+.ip-dash-title i {
+  display: grid; place-items: center;
+  width: 1.875rem; height: 1.875rem;
+  border-radius: 8px;
+  background: var(--ip-primary-surface);
+  color: var(--ip-primary);
+  font-size: 1rem;
+}
+.ip-dash-meta { margin: .25rem 0 0; font-size: .8125rem; color: var(--dash-muted); }
+.ip-dash-muted { color: var(--dash-muted); }
+.ip-dash-num { font-variant-numeric: tabular-nums; }
+.ip-dash-sub {
+  margin: 0 0 .875rem;
+  font-size: .8125rem;
+  font-weight: 600;
+  color: var(--ip-text);
+}
+.ip-dash-sub-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .875rem; }
+.ip-dash-sub-row .ip-dash-sub { margin: 0; }
+.ip-dash-count {
+  min-width: 2rem;
+  padding: .125rem .5rem;
+  border-radius: 999px;
+  background: var(--dash-soft);
+  border: 1px solid var(--dash-line);
+  text-align: center;
+  font-weight: 600;
+  font-size: .875rem;
+  color: var(--ip-navy);
+}
+.ip-dash-more {
+  display: inline-flex; align-items: center; gap: .25rem;
+  font-size: .8125rem; font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ip-dash-more:hover { text-decoration: underline; text-underline-offset: .2em; }
+.ip-dash-big {
+  font-family: "Outfit", "Inter", sans-serif;
+  font-weight: 700;
+  font-size: 2.5rem;
+  line-height: 1;
+  letter-spacing: -.02em;
+  color: var(--ip-navy);
+}
+
+/* Pil status server */
+.ip-dash-pill {
+  display: inline-flex; align-items: center; gap: .375rem;
+  padding: .3rem .7rem;
+  border-radius: 999px;
+  font-size: .8125rem; font-weight: 600;
+  white-space: nowrap;
+}
+.ip-dash-pill.is-ok { background: #E4F4EA; color: var(--dash-ok); }
+.ip-dash-pill.is-danger { background: #FBE9E7; color: var(--dash-danger); }
+
+/* ------------------------------------------------------------------ server */
+.ip-dash-server-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ip-dash-server-col { padding: 0 1.25rem; min-width: 0; }
+.ip-dash-server-col:first-child { padding-left: 0; }
+.ip-dash-server-col:last-child { padding-right: 0; }
+.ip-dash-server-col + .ip-dash-server-col { border-left: 1px solid var(--dash-line); }
+
+.ip-dash-meter { margin-bottom: .875rem; }
+.ip-dash-meter-head { display: flex; justify-content: space-between; gap: .5rem; margin-bottom: .375rem; font-size: .8125rem; }
+.ip-dash-meter-head > span:first-child { font-weight: 500; }
+.ip-dash-meter-head strong { color: var(--ip-navy); }
+.ip-dash-track { height: 6px; border-radius: 999px; background: #EDF0F5; overflow: hidden; }
+.ip-dash-track > span { display: block; height: 100%; border-radius: inherit; background: var(--ip-primary); transition: width .6s cubic-bezier(.16, 1, .3, 1); }
+.ip-dash-meter.is-warning .ip-dash-track > span { background: #F59E0B; }
+.ip-dash-meter.is-danger .ip-dash-track > span { background: var(--dash-danger); }
+.ip-dash-meter.is-danger .ip-dash-meter-head strong { color: var(--dash-danger); }
+
+.ip-dash-facts { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem 1rem; margin: 1rem 0 .5rem; padding-top: .875rem; border-top: 1px dashed var(--dash-line); }
+.ip-dash-facts dt, .ip-dash-kv dt { font-size: .75rem; font-weight: 500; color: var(--dash-muted); }
+.ip-dash-facts dd { margin: 0; font-size: .875rem; color: var(--ip-text); }
+
+.ip-dash-services { list-style: none; margin: 0; padding: 0; }
+.ip-dash-services li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: .625rem;
+  padding: .5rem 0;
+  border-bottom: 1px solid var(--dash-line);
+}
+.ip-dash-services li:first-child { padding-top: 0; }
+.ip-dash-services li:last-child { border-bottom: 0; padding-bottom: 0; }
+.ip-dash-dot { width: .5rem; height: .5rem; margin-top: .45rem; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 18%, transparent); }
+.ip-dash-svc { display: flex; flex-direction: column; min-width: 0; }
+.ip-dash-svc-name { font-size: .875rem; font-weight: 500; color: var(--ip-text); }
+.ip-dash-svc .ip-dash-muted { font-size: .75rem; overflow-wrap: anywhere; }
+.ip-dash-svc-state { font-size: .75rem; font-weight: 600; white-space: nowrap; padding-top: .125rem; }
+.ip-dash-services .is-ok { color: var(--dash-ok); }
+.ip-dash-services .is-warning { color: var(--dash-warn); }
+.ip-dash-services .is-danger { color: var(--dash-danger); }
+.ip-dash-services .is-muted { color: #98A2B3; }
+.ip-dash-services .is-danger .ip-dash-svc-name { color: var(--dash-danger); }
+
+.ip-dash-kv { margin: 0; display: grid; gap: .75rem; }
+.ip-dash-kv dd { margin: .125rem 0 0; font-size: .875rem; color: var(--ip-text); }
+.ip-dash-links { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-top: 1rem; padding-top: .875rem; border-top: 1px dashed var(--dash-line); }
+.ip-dash-links a { display: inline-flex; align-items: center; gap: .25rem; font-size: .8125rem; font-weight: 500; text-decoration: none; }
+.ip-dash-links a:hover { text-decoration: underline; text-underline-offset: .2em; }
+
+/* ------------------------------------------------------------------ laptop / chromebook */
+.ip-dash-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.ip-dash-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+
+.ip-dash-fleet-total { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .75rem; margin-bottom: 1rem; }
+.ip-dash-fleet-total .ip-dash-muted { font-size: .875rem; }
+.ip-dash-stack {
+  display: flex;
+  gap: 3px;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #EDF0F5;
+  margin-bottom: 1rem;
+}
+.ip-dash-stack > span { min-width: 6px; }
+.ip-dash .is-assigned { --seg: var(--seg-assigned); }
+.ip-dash .is-available { --seg: var(--seg-available); }
+.ip-dash .is-repair { --seg: var(--seg-repair); }
+.ip-dash .is-problem { --seg: var(--seg-problem); }
+.ip-dash .is-other { --seg: var(--seg-other); }
+.ip-dash-stack > span, .ip-dash-swatch { background: var(--seg); }
+
+.ip-dash-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .25rem .75rem;
+}
+.ip-dash-legend a {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .375rem .5rem;
+  margin: 0 -.5rem;
+  border-radius: 8px;
+  color: var(--ip-text);
+  text-decoration: none;
+  font-size: .875rem;
+}
+.ip-dash-legend a:hover { background: var(--dash-soft); }
+.ip-dash-swatch { flex: none; width: .625rem; height: .625rem; border-radius: 3px; }
+.ip-dash-legend-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ip-dash-legend-n { font-weight: 600; color: var(--ip-navy); }
+
+/* ------------------------------------------------------------------ daftar ringkas */
+.ip-dash-list { list-style: none; margin: 0; padding: 0; }
+.ip-dash-list a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .5rem .5rem;
+  margin: 0 -.5rem;
+  border-radius: 8px;
+  color: var(--ip-text);
+  text-decoration: none;
+  font-size: .875rem;
+}
+.ip-dash-list a:hover { background: var(--dash-soft); }
+.ip-dash-list a > span:first-child { display: inline-flex; align-items: center; gap: .5rem; }
+.ip-dash-list a > span:first-child i { color: var(--dash-muted); font-size: 1rem; }
+.ip-dash-list a > span:last-child { font-weight: 600; color: var(--ip-navy); }
+.ip-dash-list li + li { border-top: 1px solid var(--dash-line); }
+.ip-dash-list .is-zero a > span:last-child { color: #98A2B3; font-weight: 500; }
+
+.ip-dash-people { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.ip-dash-people a {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  padding: 1rem;
+  border-radius: 12px;
+  background: var(--dash-soft);
+  border: 1px solid var(--dash-line);
+  text-decoration: none;
+  transition: border-color .15s, background-color .15s;
+}
+.ip-dash-people a:hover { border-color: var(--ip-primary-border); background: #EEF3FA; }
+.ip-dash-people .ip-dash-muted { font-size: .875rem; display: inline-flex; align-items: center; gap: .375rem; }
+
+.ip-dash a:focus-visible { outline: 2px solid var(--ip-primary); outline-offset: 2px; }
+
+/* ------------------------------------------------------------------ peringatan di atas dashboard */
+html[data-theme="modern"] .ip-content > .alert {
+  border-radius: 12px;
+  border-width: 1px;
+  padding: .75rem 1rem;
+  font-size: .9rem;
+}
+html[data-theme="modern"] .ip-content > .alert-danger { background: #FDF2F1; border-color: #F5C9C4; color: #8F1D14; }
+html[data-theme="modern"] .ip-content > .alert-warning { background: #FFF8E1; border-color: #F5DD8A; color: #6B4E00; }
+html[data-theme="modern"] .ip-content > .alert .btn-light { background: #fff; border-color: #F0C2BC; }
+
+/* ------------------------------------------------------------------ layar sempit */
+@media (max-width: 1199.98px) {
+  .ip-dash-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ip-dash-grid-3 > :last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 991.98px) {
+  .ip-dash-server-grid { grid-template-columns: 1fr; }
+  .ip-dash-server-col { padding: 0; }
+  .ip-dash-server-col + .ip-dash-server-col { border-left: 0; border-top: 1px solid var(--dash-line); margin-top: 1.125rem; padding-top: 1.125rem; }
+  .ip-dash-grid-2 { grid-template-columns: 1fr; }
+}
+@media (max-width: 575.98px) {
+  .ip-dash-card { padding: 1rem; }
+  .ip-dash-card-head { flex-wrap: wrap; }
+  .ip-dash-grid-3 { grid-template-columns: 1fr; }
+  .ip-dash-big { font-size: 2.1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ip-dash-track > span { transition: none; }
+}
+html[data-theme="modern"] .ip-content > .alert .btn { white-space: nowrap; flex: none; }

@@ -1,5 +1,5 @@
 // Halaman login tampilan modern (v2.9.0). Gaya di public/assets/css/login.css (kelas .ip-signin).
-// Kembali ke tampilan lama: Pengaturan > Identitas & SSL > Tampilan halaman login > Klasik.
+// Kembali ke tampilan lama: Pengaturan > Identitas & SSL > Tema tampilan > Klasik.
 import type { Identity } from '@/lib/settings';
 import { asset } from '@/lib/page';
 

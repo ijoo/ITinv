@@ -3,6 +3,20 @@
 Setiap perubahan menaikkan versi di `package.json` (SemVer: perbaikan = patch, fitur = minor, perubahan
 yang perlu langkah manual = major) dan diberi tag git `vX.Y.Z`. Versi tampil di topbar admin dan `/api/health`.
 
+## 2.10.0 — 2026-12-18
+- **Dashboard modern**:
+  - Server: satu kartu dengan status keseluruhan ("Semua layanan normal" / "N layanan perlu dicek") dan tiga kolom:
+    - sumber daya: bar tipis CPU, RAM, swap, dan disk, plus beban, database, dan RAM aplikasi;
+    - layanan: titik status berwarna;
+    - backup.
+  - Laptop dan Chromebook: total besar, bar komposisi status (dipinjam / tersedia / perbaikan / rusak-hilang /
+    dihapuskan), dan legenda yang bisa diklik ke daftar terfilter.
+  - Perbaikan berjalan, pengguna aktif, dan periferal tampil sebagai daftar ringkas.
+  - Di HP semua kartu tersusun satu kolom.
+- **Satu sakelar tema**: "Tampilan popup" dan "Tampilan halaman login" digabung menjadi **Tema tampilan**
+  (Modern / Klasik) di Pengaturan > Identitas & SSL. Satu pilihan mengatur dashboard, login, popup, konfirmasi,
+  dan notifikasi. Pilihan lama tetap dihormati sampai tema disimpan.
+
 ## 2.9.0 — 2026-12-17
 - **Halaman login modern**:
   - Desktop: dua kolom. Kiri panel biru IPEKA dengan logo, nama aplikasi besar, nama sekolah, dan tekstur titik

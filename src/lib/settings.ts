@@ -32,20 +32,21 @@ export async function identity(): Promise<Identity> {
   };
 }
 
-/** Gaya popup (modal, konfirmasi, toast). 'modern' = css/popup.css + js/popup.js; 'classic' = tampilan sebelum v2.8.0. */
-export const POPUP_STYLES: Record<string, string> = { modern: 'Modern', classic: 'Klasik' };
+/**
+ * Tema tampilan: 'modern' (popup, halaman login, dan dashboard baru: css/popup.css, css/login.css, css/dashboard.css,
+ * js/popup.js, components/login.tsx, admin/dashboard-modern.tsx) atau 'classic' (tampilan sebelum v2.8.0).
+ * Dulu dua pengaturan terpisah (ui_popup, ui_login); nilainya dipakai bila ui_theme belum pernah disimpan.
+ */
+export const THEMES: Record<string, string> = { modern: 'Modern', classic: 'Klasik' };
 
-export async function popupStyle(): Promise<string> {
-  const v = await setting('ui_popup');
-  return v && Object.hasOwn(POPUP_STYLES, v) ? v : 'modern';
-}
-
-/** Gaya halaman login. 'modern' = components/login.tsx + css/login.css; 'classic' = tampilan sebelum v2.9.0. */
-export const LOGIN_STYLES: Record<string, string> = { modern: 'Modern', classic: 'Klasik' };
-
-export async function loginStyle(): Promise<string> {
-  const v = await setting('ui_login').catch(() => null);
-  return v && Object.hasOwn(LOGIN_STYLES, v) ? v : 'modern';
+export async function uiTheme(): Promise<string> {
+  try {
+    const s = await settings(['ui_theme', 'ui_popup', 'ui_login']);
+    const v = s.ui_theme ?? (s.ui_popup === 'classic' && s.ui_login === 'classic' ? 'classic' : null);
+    return v && Object.hasOwn(THEMES, v) ? v : 'modern';
+  } catch {
+    return 'classic';
+  }
 }
 
 export async function setupDone(): Promise<boolean> {
