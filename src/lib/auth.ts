@@ -27,6 +27,7 @@ export interface Session {
 
 export const PIN_ACTOR = 'Superadmin (PIN)';
 export const VIEWER_DENIED = 'Akun viewer hanya bisa melihat dan mencari Data Laptop dan Data Chromebook.';
+export const PIN_DENIED = 'Halaman itu hanya bisa dibuka superadmin (login PIN).';
 
 export function secureCookies(): boolean {
   return (process.env.APP_URL || '').startsWith('https://');
@@ -229,14 +230,11 @@ export async function getSession(): Promise<Session | null> {
 export async function requireStaff(path?: string): Promise<Session> {
   const s = await getSession();
   if (!s) redirect('/admin/login');
+  // Halaman (Server Component) tidak bisa menyetel cookie pesan, jadi pengalihan lewat /denied (route handler).
   if (s.role === 'viewer' && !(path && VIEWER_PAGES.includes(path))) {
-    if (path !== '/admin') await setFlash(VIEWER_DENIED, 'danger').catch(() => {});
-    redirect(VIEWER_PAGES[0]);
+    redirect(path === '/admin' ? VIEWER_PAGES[0] : '/denied?why=viewer');
   }
-  if (path && s.kind !== 'pin' && PIN_ONLY_PAGES.includes(path)) {
-    await setFlash('Halaman itu hanya bisa dibuka dengan login PIN admin.', 'danger').catch(() => {});
-    redirect('/admin');
-  }
+  if (path && s.kind !== 'pin' && PIN_ONLY_PAGES.includes(path)) redirect('/denied?why=pin');
   return s;
 }
 

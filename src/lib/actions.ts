@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import { CATEGORIES, HANDOVER_DATE_MODES, HOLDERS, REPAIR_GROUPS, ROLES, catHas } from './config';
 import { exec, one, value } from './db';
-import { actorOf, createSession, pinMatches, pinSet, pinValidFormat, setFlash, setReopen, googleConfig, type Session } from './auth';
+import { PIN_DENIED, actorOf, createSession, pinMatches, pinSet, pinValidFormat, setFlash, setReopen, googleConfig, type Session } from './auth';
 import { THEMES, settingSet } from './settings';
 import {
   assignmentDelete, inventoryReturn, itemDelete, itemGet, itemSave, levelDelete, levelSave, modelDelete, modelSave,
@@ -457,7 +457,7 @@ async function sslAction(c: ActionCtx): Promise<string> {
 }
 
 function requirePin(c: ActionCtx): void {
-  if (c.session.kind !== 'pin') throw new InventoryError('Halaman itu hanya bisa dibuka dengan login PIN admin.');
+  if (c.session.kind !== 'pin') throw new InventoryError(PIN_DENIED);
 }
 
 // ---------------------------------------------------------------- impor CSV

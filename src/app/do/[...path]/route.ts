@@ -1,5 +1,5 @@
 // Semua form panel admin dikirim ke /do/<alamat halaman>?<query halaman>. Setelah diproses, kembali ke halaman (303).
-import { VIEWER_DENIED, getSession, actorOf, setFlash } from '@/lib/auth';
+import { PIN_DENIED, VIEWER_DENIED, getSession, actorOf, setFlash } from '@/lib/auth';
 import { runAction } from '@/lib/actions';
 import { PIN_ONLY_PAGES } from '@/lib/config';
 import { runAs } from '@/lib/ctx';
@@ -33,7 +33,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ path: string[]
     return seeOther(back);
   }
   if (session.kind !== 'pin' && PIN_ONLY_PAGES.includes(path)) {
-    await setFlash('Halaman itu hanya bisa dibuka dengan login PIN admin.', 'danger');
+    await setFlash(PIN_DENIED, 'danger');
     return seeOther('/admin');
   }
   const file = fd.get('file');
