@@ -3,6 +3,12 @@
 Setiap perubahan menaikkan versi di `package.json` (SemVer: perbaikan = patch, fitur = minor, perubahan
 yang perlu langkah manual = major) dan diberi tag git `vX.Y.Z`. Versi tampil di topbar admin dan `/api/health`.
 
+## 2.16.3 — 2026-12-22
+- Ikon "Backup ke Google Drive" di Pengaturan > Backup & Restore tampil lagi. Sebelumnya kosong karena nama ikonnya
+  (`ri-google-drive-line`) tidak ada di Remix Icon; sekarang `ri-drive-line`.
+- Tes baru `tests/icons.test.ts`: semua ikon `ri-*` yang dipakai di kode harus ada di Remix Icon, supaya nama ikon
+  yang salah tidak lolos lagi.
+
 ## 2.16.2 — 2026-12-22
 - `scripts/dev-setup.sh`: siapkan mesin development baru dengan satu perintah. Skrip ini memasang paket sistem, membuat
   DB dev dengan password acak, `.env.local`, identitas git noreply, remote SSH, lalu `npm ci`, migrasi, dan build.

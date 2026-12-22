@@ -87,7 +87,7 @@ export default async function BackupPage() {
         <div className="col-12">
           <div className="card">
             <div className="card-header fw-semibold d-flex align-items-center">
-              <span><i className="ri-google-drive-line me-1" />Backup ke Google Drive</span>
+              <span><i className="ri-drive-line me-1" />Backup ke Google Drive</span>
               {drive.connected ? <span className="badge text-bg-success ms-2">Terhubung</span> : <span className="badge text-bg-secondary ms-2">Belum terhubung</span>}
             </div>
             <div className="card-body">
@@ -106,7 +106,7 @@ export default async function BackupPage() {
                     <li>Redirect URI sama dengan login Google: <code>{googleRedirectUri()}</code></li>
                     <li>Klik tombol di bawah dan pilih akun Google yang Drive-nya dipakai untuk menyimpan backup.</li>
                   </ol>
-                  <a className={'btn btn-primary' + (googleSet && https ? '' : ' disabled')} href="/auth/drive"><i className="ri-google-drive-line me-1" />Hubungkan Google Drive</a>
+                  <a className={'btn btn-primary' + (googleSet && https ? '' : ' disabled')} href="/auth/drive"><i className="ri-drive-line me-1" />Hubungkan Google Drive</a>
                 </>
               ) : (
                 <div className="row g-4">
