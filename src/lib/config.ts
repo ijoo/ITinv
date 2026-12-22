@@ -6,7 +6,7 @@ import pkg from '../../package.json';
 /** Versi aplikasi: satu sumber, dari package.json (naikkan dengan npm version patch|minor|major). */
 export const APP_VERSION: string = pkg.version;
 
-export type Cat = 'laptop' | 'chromebook' | 'printer' | 'switch' | 'ap' | 'monitor' | 'pc';
+export type Cat = 'laptop' | 'chromebook' | 'printer' | 'switch' | 'ap' | 'monitor' | 'pc' | 'scanner' | 'others';
 export type HolderType = 'teacher' | 'student';
 export type Field = 'model' | 'spec' | 'room';
 
@@ -37,6 +37,9 @@ export const CATEGORIES: Record<Cat, CatCfg> = {
   ap: { label: 'Access Point', icon: 'ri-wifi-line', kind: 'peripheral', fields: ['model', 'room'], url: '/admin/access-points' },
   monitor: { label: 'Monitor', icon: 'ri-tv-2-line', kind: 'peripheral', fields: ['model', 'room'], url: '/admin/monitors' },
   pc: { label: 'PC', icon: 'ri-computer-line', kind: 'peripheral', fields: ['spec', 'room'], url: '/admin/pcs' },
+  scanner: { label: 'Scanner', icon: 'ri-scan-2-line', kind: 'peripheral', fields: ['model', 'room'], url: '/admin/scanners' },
+  // Peralatan IT lain (keyboard, webcam, mouse, ...). Kunci "others", bukan "other": "other" = FPP barang di luar data.
+  others: { label: 'Others', icon: 'ri-keyboard-box-line', kind: 'peripheral', fields: ['model', 'room'], url: '/admin/others' },
 };
 export const CAT_KEYS = Object.keys(CATEGORIES) as Cat[];
 
@@ -91,7 +94,7 @@ export type RepairGroup = 'laptop' | 'chromebook' | 'peripheral' | 'other';
 export const REPAIR_GROUPS: Record<RepairGroup, [string, string[], string]> = {
   laptop: ['Laptop', ['laptop'], '/admin/repairs-laptop'],
   chromebook: ['Chromebook', ['chromebook'], '/admin/repairs-chromebook'],
-  peripheral: ['Periferal', ['printer', 'switch', 'ap', 'monitor', 'pc'], '/admin/repairs-peripheral'],
+  peripheral: ['Periferal', ['printer', 'switch', 'ap', 'monitor', 'pc', 'scanner', 'others'], '/admin/repairs-peripheral'],
   other: ['Lain-Lain', ['other'], '/admin/repairs-other'],
 };
 
@@ -160,6 +163,8 @@ export const ADMIN_MENU: MenuItem[] = [
     { label: 'Access Point', url: '/admin/access-points', icon: 'ri-wifi-line' },
     { label: 'Monitor', url: '/admin/monitors', icon: 'ri-tv-2-line' },
     { label: 'PC', url: '/admin/pcs', icon: 'ri-computer-line' },
+    { label: 'Scanner', url: '/admin/scanners', icon: 'ri-scan-2-line' },
+    { label: 'Others', url: '/admin/others', icon: 'ri-keyboard-box-line' },
   ] },
   { label: 'Perbaikan', icon: 'ri-tools-line', children: [
     { label: 'Laptop', url: '/admin/repairs-laptop', icon: 'ri-macbook-line' },

@@ -5,7 +5,7 @@ baru dengan satu perintah. Fiturnya sama dengan versi lama:
 
 - **Data User**: Guru (jenjang) dan Siswa (kelas, angkatan), aksi massal (naik kelas, set resign/keluar, kembalikan).
 - **Laptop (guru) & Chromebook (siswa)**: Master spesifikasi, data barang, Lacak, Serah Terima + form cetak A4.
-- **Periferal**: Printer, Switch, Access Point, Monitor, PC (per ruangan).
+- **Periferal**: Printer, Switch, Access Point, Monitor, PC, Scanner, dan Others (peralatan IT lain seperti keyboard, mouse, webcam), per ruangan.
 - **Perbaikan (FPP)**: laptop, Chromebook, periferal, lain-lain; cetak FPP A5; selesai diperbaiki / diganti baru.
 - **Pengaturan**: Jenjang, Form Serah Terima, Identitas, Impor/Ekspor CSV (pratinjau sebelum simpan),
   **Backup & Restore** database (lokal + Google Drive), Hapus Massal + batalkan impor, Admin & Viewer (login Google dengan peran Admin / Viewer),
