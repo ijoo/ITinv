@@ -9,3 +9,8 @@ next-env.d.ts
 *.tsbuildinfo
 storage/
 coverage/
+
+# cookie jar curl / file uji sementara
+cg
+*.cookies
+cookies.txt

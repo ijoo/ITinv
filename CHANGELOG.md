@@ -3,6 +3,11 @@
 Setiap perubahan menaikkan versi di `package.json` (SemVer: perbaikan = patch, fitur = minor, perubahan
 yang perlu langkah manual = major) dan diberi tag git `vX.Y.Z`. Versi tampil di topbar admin dan `/api/health`.
 
+## 2.16.1 — 2026-12-22
+- Dokumentasi untuk pengembang: `CLAUDE.md` (aturan kerja, peta folder, pola kode, checklist fitur) dan
+  `docs/ARCHITECTURE.md` (server, alur request, peran, database, tiap fitur, cara uji, riwayat keputusan).
+- File `cg` (sisa cookie jar curl dari pengujian, tidak berisi rahasia) dihapus dari repo dan dimasukkan ke .gitignore.
+
 ## 2.16.0 — 2026-12-18
 - **Pulihkan dari database versi PHP lama (app.sqlite).** Unggah `app.sqlite` di Pengaturan > Backup & Restore (kotak
   Restore yang sama dengan file .dump). File dikenali otomatis dan dikonversi ke PostgreSQL dengan id yang sama, jadi
