@@ -65,6 +65,7 @@ ada di JS biasa di `public/assets/js/*.js`.
 | `migrations/NNN_*.sql` | Skema; dijalankan `scripts/migrate.mjs` (tabel `schema_migrations`) |
 | `deploy/*` | systemd unit, nginx template, `itinv-domain.sh`, backup/restore, `post-update.sh` |
 | `install.sh`, `update.sh` | Installer VPS kosong dan `itinv-update` (rilis per folder + rollback otomatis) |
+| `scripts/dev-setup.sh` | Siapkan mesin development baru (DB dev, `.env.local`, git, build) |
 | `tests/*.test.ts` | vitest (unit; tanpa DB) |
 
 ## Pola penting (ringkas; rinciannya di docs/ARCHITECTURE.md)
@@ -89,11 +90,39 @@ ada di JS biasa di `public/assets/js/*.js`.
 - **Pelaku** (kolom "dicatat oleh") diambil dari `actor()` (`src/lib/ctx.ts`, AsyncLocalStorage).
 - **Kejadian penting** (gagal backup/SSL, restore, impor) dicatat dengan `logEvent(level, source, message, detail)`.
 
+## Melanjutkan di mesin / VPS lain
+
+Kode dan dokumentasi ada di GitHub. Yang **tidak** ikut otomatis: `.env.local` + database dev, akses push GitHub,
+dan catatan memory Claude (`~/.claude/projects/<folder>/memory`, khusus per mesin).
+
+1. Siapkan mesin dev dengan satu perintah. Jalankan sebagai user biasa yang punya sudo, di Debian/Ubuntu:
+   ```
+   sudo apt install -y git && git clone https://github.com/ijoo/ITinv.git ~/ITinv && cd ~/ITinv && bash scripts/dev-setup.sh
+   ```
+   `scripts/dev-setup.sh` aman dijalankan berulang. Yang dikerjakannya:
+   - paket sistem lewat `install.sh --deps-only` (Node 24, PostgreSQL);
+   - DB + user dev `itinv_dev` dengan password acak, plus ekstensi `citext`;
+   - `.env.local` (port 3100; backup dan berkas SSL dev di `storage/`);
+   - identitas git noreply, dan remote diubah ke SSH;
+   - `npm ci`, migrasi, dan build.
+
+   Opsinya: `--db`, `--port`, `--no-build`, dan `--playwright` (memasang playwright + Chromium di `~/itinv-pw`).
+2. Bila skrip memperingatkan "belum bisa push", buat kunci dengan `ssh-keygen -t ed25519`, lalu tambahkan
+   `~/.ssh/id_ed25519.pub` di GitHub > Settings > SSH keys.
+3. Jalankan server dev, lalu buka `/setup` (token dicetak skrip dan ada di `.env.local`) dan isi PIN dev.
+   Data bisa diisi dengan mengunggah `app.sqlite` lama atau backup `.dump` produksi di Backup & Restore.
+4. (Opsional) salin catatan memory dari mesin lama ke path yang sama di mesin baru. Path itu mengikuti folder tempat
+   `claude` dijalankan, misalnya `/home/debian` → `-home-debian`.
+5. **Produksi tidak ikut pindah.** `sudo itinv-update` hanya dijalankan di server produksi, setelah push. Untuk
+   memindahkan produksi: unduh backup `.dump`, lalu di VPS baru jalankan
+   `install.sh --repo https://github.com/ijoo/ITinv.git --restore FILE`, ditambah `--domain D` atau
+   `--domain D --proxy` sesuai kebutuhan (lihat README).
+
 ## Development
 
 - **Server dev:**
   ```
-  cd /home/debian/ITinv && npm run build && (set -a; . ./.env.local; set +a; npx next start -p 3100)
+  cd ~/ITinv && npm run build && (set -a; . ./.env.local; set +a; npx next start -p 3100)
   ```
   - `.env.local` menunjuk ke DB dev `itinv_dev`. **Bukan DB produksi** (`itinv`).
   - Untuk menghentikannya, cari pid next-server di `ss -ltnp | grep ':3100 '`. Mematikan pid `npx` saja tidak cukup.

@@ -3,6 +3,12 @@
 Setiap perubahan menaikkan versi di `package.json` (SemVer: perbaikan = patch, fitur = minor, perubahan
 yang perlu langkah manual = major) dan diberi tag git `vX.Y.Z`. Versi tampil di topbar admin dan `/api/health`.
 
+## 2.16.2 — 2026-12-22
+- `scripts/dev-setup.sh`: siapkan mesin development baru dengan satu perintah. Skrip ini memasang paket sistem, membuat
+  DB dev dengan password acak, `.env.local`, identitas git noreply, remote SSH, lalu `npm ci`, migrasi, dan build.
+  Aman dijalankan berulang. Opsinya `--db`, `--port`, `--no-build`, dan `--playwright`.
+- `CLAUDE.md`: bagian baru "Melanjutkan di mesin / VPS lain".
+
 ## 2.16.1 — 2026-12-22
 - Dokumentasi untuk pengembang: `CLAUDE.md` (aturan kerja, peta folder, pola kode, checklist fitur) dan
   `docs/ARCHITECTURE.md` (server, alur request, peran, database, tiap fitur, cara uji, riwayat keputusan).
