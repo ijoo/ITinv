@@ -3,6 +3,13 @@
 Setiap perubahan menaikkan versi di `package.json` (SemVer: perbaikan = patch, fitur = minor, perubahan
 yang perlu langkah manual = major) dan diberi tag git `vX.Y.Z`. Versi tampil di topbar admin dan `/api/health`.
 
+## 2.17.1 — 2026-12-26
+- `systemctl stop itinv` tidak lagi berstatus **failed**. Next.js keluar dengan kode 143 (SIGTERM) saat dihentikan;
+  kode itu kini dianggap berhenti normal (`SuccessExitStatus=143`).
+- Backup terjadwal menunggu aplikasi siap (sampai ±3 menit) sebelum menjalankan tugas harian, yaitu jadwal Google
+  Drive dan pembersihan Trash. Sebelumnya, backup yang disusulkan saat server baru dinyalakan gagal menghubungi
+  aplikasi.
+
 ## 2.17.0 — 2026-12-22
 - Dua submenu baru di **Periferal**:
   - **Scanner**, untuk inventaris scanner (`/admin/scanners`).

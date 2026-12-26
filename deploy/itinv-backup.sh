@@ -48,6 +48,8 @@ if [ "$SCHEDULED" = 1 ]; then
       applog "$([ "$USE" -ge 95 ] && echo error || echo warning)" system "Disk hampir penuh: $USE% terpakai ($dir)" "$(df -h "$dir")"
     fi
   done
+  # Aplikasi mungkin baru dinyalakan (timer menyusul backup yang terlewat saat server/aplikasi mati): tunggu sampai siap.
+  for _ in $(seq 1 90); do curl -fsS -m 5 "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1 && break; sleep 2; done
   # Google Drive: aplikasi yang memutuskan apakah hari ini jadwalnya (dan mengunggah backup baru bila ya).
   OUT=$(curl -sS -m 1800 -X POST -H "X-Cron-Key: $KEY" "http://127.0.0.1:$PORT/api/cron/drive" 2>&1) || true
   echo "Google Drive: $OUT"

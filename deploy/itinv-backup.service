@@ -1,6 +1,6 @@
 [Unit]
 Description=Backup database ITinv
-After=postgresql.service
+After=postgresql.service itinv.service
 
 [Service]
 Type=oneshot
