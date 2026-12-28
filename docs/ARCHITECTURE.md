@@ -172,12 +172,16 @@ Skrip root memanggil endpoint aplikasi dengan header `X-Cron-Key = HMAC-SHA256(A
   `install.sh`.**
 
 **Dashboard** (`admin/page.tsx`, `dashboard-modern.tsx`, `server-info.ts`)
-- Menampilkan ringkasan inventaris dan, khusus PIN, kartu server: layanan systemd, disk, RAM, backup, dan
-  sertifikat.
+- Urutan: peringatan, stok laptop/Chromebook, perbaikan belum selesai, serah terima terbaru, tahun laptop, periferal,
+  pengguna aktif, lalu info server (layanan systemd, disk, RAM, backup, sertifikat) dalam `<details>` yang terbuka
+  sendiri bila ada masalah. Tautan Backup dan Log di dalamnya khusus PIN.
+- Data: `inventoryStats`, `repairsOldest`, `recentMovements`, `itemYears` (`inventory.ts`). Batas "perlu perhatian" dan
+  pengelompokan tahun ada di `src/lib/dashboard.ts` (fungsi murni, diuji `tests/dashboard.test.ts`).
+- Kuning IPEKA (`--dash-mark` di `dashboard.css`) hanya untuk hal yang perlu perhatian; jangan dipakai sebagai hiasan.
 
 ## 6. Pengujian yang sudah terbukti efektif
 
-- `npx vitest run`: unit test (csv, drive, theme, util).
+- `npx vitest run`: unit test (csv, dashboard, drive, icons, theme, util).
 - **Server dev** (port 3100, DB `itinv_dev`) + playwright headless. Pola yang dipakai:
   - login PIN;
   - menyisir semua tautan `/admin*` per peran sambil menangkap `pageerror` dan HTTP 5xx;
@@ -199,3 +203,4 @@ Skrip root memanggil endpoint aplikasi dengan header `X-Cron-Key = HMAC-SHA256(A
 | v2.14.0 | Peran superadmin/admin/viewer |
 | v2.15.0 | Peringatan Log bisa ditutup; mode reverse proxy |
 | v2.16.0 | Restore dari `app.sqlite` |
+| v2.18.0 | Dashboard "Meja kerja": tanpa kartu, stok dan pekerjaan terbuka lebih dulu, server diringkas |

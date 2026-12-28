@@ -3,6 +3,19 @@
 Setiap perubahan menaikkan versi di `package.json` (SemVer: perbaikan = patch, fitur = minor, perubahan
 yang perlu langkah manual = major) dan diberi tag git `vX.Y.Z`. Versi tampil di topbar admin dan `/api/health`.
 
+## 2.18.0 — 2026-12-27
+- Dashboard didesain ulang supaya lebih informatif dan tenang: tanpa kartu dan ikon berkotak, warna tetap IPEKA, dan
+  kuning hanya menandai hal yang perlu perhatian. Isinya:
+  - tombol **Pinjamkan laptop** dan **Pinjamkan Chromebook** langsung dari Dashboard;
+  - **Stok perangkat**: jumlah unit, dipinjam, perbaikan, rusak/hilang, dan siap dipinjamkan (kuning bila sisa 2 atau
+    kurang). Setiap angka membuka daftarnya. Jumlah unit tidak lagi menghitung barang yang sudah dihapuskan;
+  - **Perbaikan belum selesai**: No FPP, barang, pemegang/ruangan, keluhan, dan lamanya (kuning bila lebih dari 14 hari);
+  - **Serah terima terbaru**: peminjaman dan pengembalian terakhir;
+  - **Tahun laptop**: jumlah per tahun, dengan laptop berumur empat tahun atau lebih dikelompokkan;
+  - **Periferal** dan **Pengguna aktif**, termasuk jumlah guru/siswa tanpa perangkat.
+- Info server menjadi satu baris di bawah; rinciannya dibuka dengan **Rincian**, dan terbuka sendiri bila ada layanan
+  atau backup yang bermasalah.
+
 ## 2.17.2 — 2026-12-27
 - Keamanan: batas 5 kali PIN salah per IP kini tetap berlaku walau banyak percobaan dikirim bersamaan. Sebelumnya
   kunci dicek terpisah dari pencatatan, sehingga sebagian percobaan yang bersamaan lolos dari batas.

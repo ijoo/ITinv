@@ -1,28 +1,24 @@
-// Dashboard tema modern (v2.10.0). Gaya di public/assets/css/dashboard.css (kelas .ip-dash).
-// Ganti varian tema: Pengaturan > Identitas & SSL > Tema tampilan.
+// Dashboard "Meja kerja" (v2.18.0): stok, pekerjaan yang terbuka, lalu info server. Gaya di
+// public/assets/css/dashboard.css (kelas .ip-dash). Kuning IPEKA hanya untuk hal yang perlu perhatian.
 import { formatBytes } from '@/lib/backup';
-import { APP_VERSION, CATEGORIES, HOLDERS, PERIPHERAL_CATS, REPAIR_GROUPS, type Cat, type RepairGroup } from '@/lib/config';
+import { APP_VERSION, ASSIGN_CATS, CATEGORIES, HOLDERS, PERIPHERAL_CATS, REPAIR_GROUPS, RETURN_LABELS, repairGroupOf, type Cat, type HolderType, type RepairGroup } from '@/lib/config';
+import { isLongRepair, isLowStock, yearBuckets } from '@/lib/dashboard';
+import { repairCatLabel, type Row } from '@/lib/inventory';
+import { qs } from '@/lib/page';
 import { uptimeText, type ServerInfo, type Usage } from '@/lib/server-info';
-import { num } from '@/lib/util';
+import { daysBetween, fmtDate, num, str, tanggalId, thisYear, today } from '@/lib/util';
 import { STATE, backupState, fmt } from './server-status';
+
+/** Banyak baris yang diambil untuk tabel di Dashboard. */
+export const REPAIR_ROWS = 8;
+export const MOVEMENT_ROWS = 6;
 
 type Stats = {
   cats: Record<string, Record<string, number>>;
+  without: Record<HolderType, number>;
   teachers: number;
   students: number;
 };
-
-const SEGMENTS: [key: string, label: string, cls: string, query: string][] = [
-  ['assigned', 'Dipinjam', 'assigned', '?status=assigned'],
-  ['available', 'Tersedia', 'available', '?status=available'],
-  ['repair', 'Perbaikan', 'repair', ''],
-  ['problem', 'Rusak / hilang', 'problem', '?status=problem'],
-  ['other', 'Dihapuskan', 'other', '?status=disposed'],
-];
-
-function pct(n: number, total: number): number {
-  return total > 0 ? Math.round((n / total) * 100) : 0;
-}
 
 function Meter({ u, text }: { u: Usage; text?: string }) {
   const level = u.pct >= 90 ? 'is-danger' : u.pct >= 75 ? 'is-warning' : '';
@@ -39,23 +35,25 @@ function Meter({ u, text }: { u: Usage; text?: string }) {
   );
 }
 
-function ServerCard({ info, admin }: { info: ServerInfo; admin: boolean }) {
+function ServerPanel({ info, admin }: { info: ServerInfo; admin: boolean }) {
   const b = info.backup;
   const [bText, bClass] = backupState(b);
   const down = info.services.filter((x) => x.state !== 'running' && x.state !== 'active' && !x.optional);
   const d = b.drive;
+  // Rincian dibuka sendiri bila ada yang perlu dicek.
+  const trouble = down.length > 0 || bClass === 'text-bg-danger' || bClass === 'text-bg-warning';
+  const disk = info.disks[0];
   return (
-    <section className="ip-dash-card ip-dash-server" aria-labelledby="dash-server">
-      <header className="ip-dash-card-head">
-        <div>
-          <h2 id="dash-server" className="ip-dash-title"><i className="ri-server-line" aria-hidden="true" />Server</h2>
-          <p className="ip-dash-meta">{info.hostname} · {info.os} · hidup {uptimeText(info.uptime)} · ITinv v{APP_VERSION}</p>
-        </div>
-        <span className={'ip-dash-pill ' + (down.length ? 'is-danger' : 'is-ok')}>
-          <i className={down.length ? 'ri-error-warning-line' : 'ri-checkbox-circle-line'} aria-hidden="true" />
-          {down.length ? `${down.length} layanan perlu dicek` : 'Semua layanan normal'}
-        </span>
-      </header>
+    <details className="ip-dash-server" open={trouble}>
+      <summary>
+        <strong className={trouble ? 'is-danger' : ''}>
+          {down.length ? `${down.length} layanan server perlu dicek` : trouble ? 'Backup perlu dicek' : 'Server normal'}
+        </strong>
+        <span>Backup terakhir {b.lastDaily ? fmt.format(b.lastDaily.time) : 'belum ada'}</span>
+        {disk ? <span>Disk terpakai {disk.pct}%</span> : null}
+        <span className="ip-dash-toggle">Rincian</span>
+      </summary>
+      <p className="ip-dash-meta">{info.hostname} · {info.os} · hidup {uptimeText(info.uptime)} · ITinv v{APP_VERSION}</p>
       <div className="ip-dash-server-grid">
         <div className="ip-dash-server-col">
           <h3 className="ip-dash-sub">Sumber daya</h3>
@@ -126,104 +124,205 @@ function ServerCard({ info, admin }: { info: ServerInfo; admin: boolean }) {
           ) : null}
         </div>
       </div>
-    </section>
+    </details>
   );
 }
 
-function FleetCard({ cat, n }: { cat: Cat; n: Record<string, number> }) {
-  const c = CATEGORIES[cat];
-  const counts: Record<string, number> = { ...n, other: Math.max(0, n.total - n.assigned - n.available - n.repair - n.problem) };
-  const segs = SEGMENTS.filter(([k]) => k !== 'other' || counts.other > 0);
-  const who = HOLDERS[c.holder!].label.toLowerCase();
+function Head({ id, title, children }: { id: string; title: string; children?: React.ReactNode }) {
+  return <div className="ip-dash-head"><h2 id={id}>{title}</h2>{children}</div>;
+}
+
+/** Unit yang masih dimiliki (tanpa yang sudah dihapuskan). */
+const owned = (n: Record<string, number>) => n.total - n.disposed;
+
+function Stock({ stats }: { stats: Stats }) {
   return (
-    <section className="ip-dash-card ip-dash-fleet" aria-labelledby={'dash-' + cat}>
-      <header className="ip-dash-card-head">
-        <h2 id={'dash-' + cat} className="ip-dash-title"><i className={c.icon} aria-hidden="true" />{c.label}</h2>
-        <a className="ip-dash-more" href={c.url}>Lihat data<i className="ri-arrow-right-line" aria-hidden="true" /></a>
-      </header>
-      <div className="ip-dash-fleet-total">
-        <span className="ip-dash-big">{num(n.total)}</span>
-        <span className="ip-dash-muted">
-          {n.total ? <>unit · <strong className="text-body">{pct(n.assigned, n.total)}%</strong> dipinjam {who}</> : 'belum ada data'}
-        </span>
-      </div>
-      <div className="ip-dash-stack" aria-hidden="true">
-        {n.total ? segs.map(([k, , cls]) => counts[k] ? <span key={k} className={'is-' + cls} style={{ flexGrow: counts[k] }} /> : null) : null}
-      </div>
-      <ul className="ip-dash-legend">
-        {segs.map(([k, label, cls, q]) => (
-          <li key={k}>
-            <a href={k === 'repair' ? REPAIR_GROUPS[cat as RepairGroup][2] : c.url + q}>
-              <span className={'ip-dash-swatch is-' + cls} aria-hidden="true" />
-              <span className="ip-dash-legend-label">{k === 'assigned' ? 'Dipinjam ' + who : label}</span>
-              <span className="ip-dash-num ip-dash-legend-n">{num(counts[k])}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
+    <section aria-labelledby="dash-stock">
+      <Head id="dash-stock" title="Stok perangkat" />
+      <table className="ip-dash-table ip-dash-stock">
+        <thead><tr>
+          <th scope="col">Perangkat</th><th scope="col">Jumlah unit</th><th scope="col">Dipinjam</th><th scope="col">Perbaikan</th>
+          <th scope="col">Rusak / hilang</th><th scope="col">Siap dipinjamkan</th>
+        </tr></thead>
+        <tbody>
+          {ASSIGN_CATS.map((cat) => {
+            const c = CATEGORIES[cat];
+            const n = stats.cats[cat];
+            const cell = (label: string, v: number, href: string, low = false) => (
+              <td data-l={label}><a className={'ip-dash-fig' + (low ? ' is-mark' : v ? '' : ' is-zero')} href={href}>{num(v)}</a></td>
+            );
+            return (
+              <tr key={cat}>
+                <th scope="row">{c.label}</th>
+                {cell('Jumlah unit', owned(n), c.url)}
+                {cell('Dipinjam', n.assigned, c.url + '?status=assigned')}
+                {cell('Perbaikan', n.repair, REPAIR_GROUPS[repairGroupOf(cat)][2])}
+                {cell('Rusak / hilang', n.problem, c.url + '?status=problem')}
+                {cell('Siap dipinjamkan', n.available, c.url + '?status=available', isLowStock(n.available, owned(n)))}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </section>
   );
 }
 
-export function ModernDashboard({ server, admin, stats, repairs, fleet }: {
-  server: ServerInfo; admin: boolean; stats: Stats; repairs: Record<RepairGroup, number>; fleet: readonly Cat[];
+function Repairs({ rows, counts }: { rows: Row[]; counts: Record<RepairGroup, number> }) {
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  return (
+    <section aria-labelledby="dash-repair">
+      <Head id="dash-repair" title={total ? num(total) + ' perbaikan belum selesai' : 'Tidak ada perbaikan berjalan'}>
+        <span className="ip-dash-links">
+          {(Object.keys(REPAIR_GROUPS) as RepairGroup[]).filter((k) => counts[k]).map((k) => (
+            <a key={k} href={REPAIR_GROUPS[k][2]}>{REPAIR_GROUPS[k][0]} {num(counts[k])}</a>
+          ))}
+        </span>
+      </Head>
+      {rows.length ? (
+        <table className="ip-dash-table ip-dash-repairs">
+          <thead><tr><th scope="col">No FPP</th><th scope="col">Barang</th><th scope="col">Keluhan</th><th scope="col">Lama</th></tr></thead>
+          <tbody>
+            {rows.map((r) => {
+              const days = Math.max(0, daysBetween(r.request_date, today()));
+              const who = [r.holder_name, r.holder_name ? r.holder_level : ''].filter(Boolean).join(', ');
+              return (
+                <tr key={r.id}>
+                  <th scope="row"><a href={REPAIR_GROUPS[repairGroupOf(r.category)][2] + qs({ q: r.fpp_no })}>{r.fpp_no}</a></th>
+                  <td>{r.item_label}<small>{who || str(r.room) || repairCatLabel(r.category)}</small></td>
+                  <td><span className="ip-dash-clamp">{r.description}</span></td>
+                  <td><span className={isLongRepair(days) ? 'ip-dash-mark' : 'text-nowrap'}>{days ? days + ' hari' : 'Hari ini'}</span></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      ) : <p className="ip-dash-empty">Semua barang yang diajukan sudah selesai diperbaiki.</p>}
+      {total > rows.length ? <p className="ip-dash-note">{num(total - rows.length)} perbaikan lain ada di menu Perbaikan.</p> : null}
+    </section>
+  );
+}
+
+function Movements({ rows }: { rows: Row[] }) {
+  return (
+    <section aria-labelledby="dash-move">
+      <Head id="dash-move" title="Serah terima terbaru">
+        <span className="ip-dash-links">
+          {ASSIGN_CATS.map((k) => <a key={k} href={CATEGORIES[k].assign_url + '?tab=all'}>Riwayat {CATEGORIES[k].label}</a>)}
+        </span>
+      </Head>
+      {rows.length ? (
+        <table className="ip-dash-table ip-dash-moves">
+          <thead><tr><th scope="col">Barang</th><th scope="col">Pemegang</th><th scope="col">Catatan</th><th scope="col">Tanggal</th></tr></thead>
+          <tbody>
+            {rows.map((a) => (
+              <tr key={a.id + a.event}>
+                <th scope="row"><a href={CATEGORIES[a.category as Cat].track_url + '?item=' + a.item_id}>{a.label}</a></th>
+                <td>{a.holder_name}{a.level ? <small>{a.level}</small> : a.grade ? <small>Kelas {a.grade}</small> : null}</td>
+                <td>{a.event === 'out' ? 'Dipinjamkan' : RETURN_LABELS[a.return_status] ?? 'Kembali'}</td>
+                <td className="text-nowrap">{fmtDate(a.event_date)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : <p className="ip-dash-empty">Belum ada serah terima. Mulai dari tombol Pinjamkan di atas.</p>}
+    </section>
+  );
+}
+
+function LaptopYears({ rows }: { rows: { year: number | null; n: number }[] }) {
+  const { bars, oldTotal, oldYears } = yearBuckets(rows, thisYear());
+  const max = Math.max(1, ...bars.map((b) => b.n));
+  const url = CATEGORIES.laptop.url;
+  return (
+    <section aria-labelledby="dash-year">
+      <Head id="dash-year" title="Tahun laptop" />
+      {rows.length ? (
+        <ul className="ip-dash-years">
+          {bars.map((b) => {
+            const body = (
+              <>
+                <span>{b.label}</span>
+                <span className="ip-dash-bar" aria-hidden="true"><span className={b.old ? 'is-old' : b.label === 'Belum diisi' ? 'is-unknown' : ''} style={{ width: (b.n / max) * 100 + '%' }} /></span>
+                <strong>{num(b.n)}</strong>
+              </>
+            );
+            return <li key={b.label}>{b.year && b.n ? <a href={url + '?year=' + b.year}>{body}</a> : <div>{body}</div>}</li>;
+          })}
+        </ul>
+      ) : <p className="ip-dash-empty">Belum ada data laptop.</p>}
+      {oldTotal ? (
+        <p className="ip-dash-note">
+          {num(oldTotal)} laptop berumur empat tahun atau lebih:{' '}
+          {oldYears.map((y, i) => <span key={y.year}>{i ? ', ' : ''}<a href={url + '?year=' + y.year}>{y.year}</a> ({num(y.n)})</span>)}.
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+function Peripherals({ stats }: { stats: Stats }) {
+  const cats = PERIPHERAL_CATS.filter((k) => owned(stats.cats[k]) > 0);
+  return (
+    <section aria-labelledby="dash-periph">
+      <Head id="dash-periph" title="Periferal" />
+      {cats.length ? (
+        <table className="ip-dash-table ip-dash-count">
+          <thead><tr><th scope="col">Jenis</th><th scope="col">Unit</th><th scope="col">Perbaikan</th></tr></thead>
+          <tbody>
+            {cats.map((k) => (
+              <tr key={k}>
+                <th scope="row"><a href={CATEGORIES[k].url}>{CATEGORIES[k].label}</a></th>
+                <td>{num(owned(stats.cats[k]))}</td><td>{num(stats.cats[k].repair)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : <p className="ip-dash-empty">Belum ada data periferal.</p>}
+    </section>
+  );
+}
+
+function People({ stats }: { stats: Stats }) {
+  const n: Record<HolderType, number> = { teacher: stats.teachers, student: stats.students };
+  return (
+    <section aria-labelledby="dash-people">
+      <Head id="dash-people" title="Pengguna aktif" />
+      <table className="ip-dash-table ip-dash-count">
+        <thead><tr><th scope="col">Kelompok</th><th scope="col">Orang</th><th scope="col">Tanpa perangkat</th></tr></thead>
+        <tbody>
+          {(Object.keys(HOLDERS) as HolderType[]).map((t) => (
+            <tr key={t}>
+              <th scope="row"><a href={HOLDERS[t].url + '?status=active'}>{HOLDERS[t].label}</a></th>
+              <td>{num(n[t])}</td>
+              <td>{stats.without[t] ? <a href={HOLDERS[t].url + '?status=active&holding=0'}>{num(stats.without[t])}</a> : '0'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+export function ModernDashboard({ server, admin, stats, repairCounts, repairs, movements, years }: {
+  server: ServerInfo; admin: boolean; stats: Stats; repairCounts: Record<RepairGroup, number>; repairs: Row[]; movements: Row[];
+  years: { year: number | null; n: number }[];
 }) {
-  const repairTotal = Object.values(repairs).reduce((a, b) => a + b, 0);
   return (
     <div className="ip-dash">
-      <ServerCard info={server} admin={admin} />
-      <div className="ip-dash-grid-2">
-        {fleet.map((k) => <FleetCard key={k} cat={k} n={stats.cats[k]} />)}
+      <div className="ip-dash-top">
+        <p>{tanggalId(today())}</p>
+        <div>
+          <a className="btn btn-primary" href={CATEGORIES.laptop.assign_url + '?give=1'}>Pinjamkan laptop</a>
+          <a className="btn btn-outline-primary" href={CATEGORIES.chromebook.assign_url + '?give=1'}>Pinjamkan Chromebook</a>
+        </div>
       </div>
-      <div className="ip-dash-grid-3">
-        <section className="ip-dash-card" aria-labelledby="dash-repair">
-          <header className="ip-dash-card-head">
-            <h2 id="dash-repair" className="ip-dash-title"><i className="ri-tools-line" aria-hidden="true" />Sedang diperbaiki</h2>
-            <span className="ip-dash-count ip-dash-num">{num(repairTotal)}</span>
-          </header>
-          <ul className="ip-dash-list">
-            {(Object.keys(REPAIR_GROUPS) as RepairGroup[]).map((k) => (
-              <li key={k} className={repairs[k] ? '' : 'is-zero'}>
-                <a href={REPAIR_GROUPS[k][2]}>
-                  <span>{REPAIR_GROUPS[k][0]}</span>
-                  <span className="ip-dash-num">{num(repairs[k])}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section className="ip-dash-card" aria-labelledby="dash-people">
-          <header className="ip-dash-card-head">
-            <h2 id="dash-people" className="ip-dash-title"><i className="ri-group-line" aria-hidden="true" />Pengguna aktif</h2>
-          </header>
-          <div className="ip-dash-people">
-            <a href="/admin/teachers?status=active">
-              <span className="ip-dash-big">{num(stats.teachers)}</span>
-              <span className="ip-dash-muted"><i className="ri-user-line" aria-hidden="true" /> Guru</span>
-            </a>
-            <a href="/admin/students?status=active">
-              <span className="ip-dash-big">{num(stats.students)}</span>
-              <span className="ip-dash-muted"><i className="ri-graduation-cap-line" aria-hidden="true" /> Siswa</span>
-            </a>
-          </div>
-        </section>
-        <section className="ip-dash-card" aria-labelledby="dash-periph">
-          <header className="ip-dash-card-head">
-            <h2 id="dash-periph" className="ip-dash-title"><i className="ri-plug-line" aria-hidden="true" />Periferal</h2>
-            <span className="ip-dash-count ip-dash-num">{num(PERIPHERAL_CATS.reduce((a, k) => a + stats.cats[k].total, 0))}</span>
-          </header>
-          <ul className="ip-dash-list">
-            {PERIPHERAL_CATS.map((k) => (
-              <li key={k} className={stats.cats[k].total ? '' : 'is-zero'}>
-                <a href={CATEGORIES[k].url}>
-                  <span><i className={CATEGORIES[k].icon} aria-hidden="true" />{CATEGORIES[k].label}</span>
-                  <span className="ip-dash-num">{num(stats.cats[k].total)}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
+      <Stock stats={stats} />
+      <div className="ip-dash-cols">
+        <div className="ip-dash-col"><Repairs rows={repairs} counts={repairCounts} /><Movements rows={movements} /></div>
+        <div className="ip-dash-col"><LaptopYears rows={years} /><Peripherals stats={stats} /><People stats={stats} /></div>
       </div>
+      <ServerPanel info={server} admin={admin} />
     </div>
   );
 }

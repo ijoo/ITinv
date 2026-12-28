@@ -912,9 +912,26 @@ export async function history(col: string, id: number): Promise<Row[]> {
   return all(`SELECT ${ASSIGN_COLUMNS} ${ASSIGN_JOIN} WHERE a.${assignColumn(col)} = ? ORDER BY a.assigned_at DESC, a.id DESC`, [id]);
 }
 
+/** Perbaikan yang belum selesai, terlama dulu (semua kelompok; untuk Dashboard). */
+export async function repairsOldest(limit: number): Promise<Row[]> {
+  return all(`SELECT ${REPAIR_COLUMNS} ${REPAIR_JOIN} WHERE r.finished_at IS NULL ORDER BY r.request_date, r.id LIMIT ${int(limit)}`);
+}
+
+/** Serah terima dan pengembalian terbaru: satu baris per kejadian (event 'out' = dipinjamkan, 'in' = kembali). */
+export async function recentMovements(limit: number): Promise<Row[]> {
+  return all(`SELECT ${ASSIGN_COLUMNS}, e.event, e.event_date ${ASSIGN_JOIN}
+    CROSS JOIN LATERAL (VALUES ('out', a.assigned_at), ('in', a.returned_at)) AS e(event, event_date)
+    WHERE e.event_date IS NOT NULL ORDER BY e.event_date DESC, a.id DESC, e.event LIMIT ${int(limit)}`);
+}
+
+/** Jumlah barang per tahun pengadaan, tanpa yang sudah dihapuskan. */
+export async function itemYears(cat: string): Promise<{ year: number | null; n: number }[]> {
+  return all<{ year: number | null; n: number }>("SELECT year, COUNT(*) AS n FROM items WHERE category = ? AND status <> 'disposed' GROUP BY year", [cat]);
+}
+
 export async function inventoryStats() {
   const cats: Record<string, Record<string, number>> = {};
-  for (const k of Object.keys(CATEGORIES)) cats[k] = { total: 0, assigned: 0, available: 0, repair: 0, problem: 0 };
+  for (const k of Object.keys(CATEGORIES)) cats[k] = { total: 0, assigned: 0, available: 0, repair: 0, problem: 0, disposed: 0 };
   for (const r of await all('SELECT category, status, COUNT(*) AS n FROM items GROUP BY category, status')) {
     if (!cats[r.category]) continue;
     cats[r.category].total += r.n;
@@ -925,8 +942,14 @@ export async function inventoryStats() {
     const h = HOLDERS[type];
     return Number(await value(`SELECT COUNT(*) FROM assignments a JOIN ${h.table} p ON p.id = a.${h.col} WHERE a.returned_at IS NULL AND p.status = ?`, [h.out]));
   };
+  // Orang aktif yang belum memegang barang (sama dengan filter "belum memegang" di Data User).
+  const without = async (type: HolderType) => {
+    const params: unknown[] = [];
+    return Number(await value('SELECT COUNT(*) ' + peopleFrom(type, { status: 'active', holding: '0' }, params), params));
+  };
   return {
     cats,
+    without: { teacher: await without('teacher'), student: await without('student') } as Record<HolderType, number>,
     teachers: Number(await value("SELECT COUNT(*) FROM teachers WHERE status = 'active'")),
     students: Number(await value("SELECT COUNT(*) FROM students WHERE status = 'active'")),
     out_holding: { teacher: await outHolding('teacher'), student: await outHolding('student') } as Record<HolderType, number>,

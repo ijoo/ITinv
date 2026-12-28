@@ -35,11 +35,6 @@ html[data-density="compact"][data-theme="modern"] .modal-body { padding: .625rem
 html[data-density="compact"][data-theme="modern"] .modal-footer { padding: .625rem 1.25rem; }
 
 /* ------------------------------------------------------------------ dashboard modern */
-html[data-density="compact"] .ip-dash { gap: .75rem; }
-html[data-density="compact"] .ip-dash-grid-2, html[data-density="compact"] .ip-dash-grid-3 { gap: .75rem; }
-html[data-density="compact"] .ip-dash-card { padding: .875rem 1rem 1rem; }
-html[data-density="compact"] .ip-dash-card-head { margin-bottom: .75rem; }
-html[data-density="compact"] .ip-dash-list a { padding-top: .3125rem; padding-bottom: .3125rem; }
-html[data-density="compact"] .ip-dash-legend a { padding-top: .25rem; padding-bottom: .25rem; }
-html[data-density="compact"] .ip-dash-people a { padding: .75rem; }
+html[data-density="compact"] .ip-dash { --dash-gap: 1.25rem; --dash-cell: .375rem; }
+html[data-density="compact"] .ip-dash-stock .ip-dash-fig { font-size: 1.5rem; }
 html[data-density="compact"][data-theme="modern"] .ip-content > .alert { padding: .5rem .875rem; }

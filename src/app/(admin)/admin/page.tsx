@@ -1,17 +1,18 @@
-// Dashboard: ringkasan jumlah, peringatan, info server: RAM, storage, layanan, backup.
+// Dashboard: peringatan, stok perangkat, perbaikan berjalan, serah terima terbaru, dan info server.
 import { requireStaff } from '@/lib/auth';
-import { ASSIGN_CATS, CATEGORIES, HOLDERS, type HolderType } from '@/lib/config';
-import { inventoryStats, repairsOpenCounts } from '@/lib/inventory';
+import { CATEGORIES, HOLDERS, type HolderType } from '@/lib/config';
+import { inventoryStats, itemYears, recentMovements, repairsOldest, repairsOpenCounts } from '@/lib/inventory';
 import { AdminPage, Csrf } from '@/components/ui';
 import { serverInfo } from '@/lib/server-info';
 import { logProblems } from '@/lib/log';
-import { ModernDashboard } from './dashboard-modern';
+import { MOVEMENT_ROWS, ModernDashboard, REPAIR_ROWS } from './dashboard-modern';
 
 export default async function Dashboard() {
   const session = await requireStaff('/admin');
   const pin = session.kind === 'pin';
-  const [s, repairCounts, problems, server] = await Promise.all([
+  const [s, repairCounts, problems, server, repairs, movements, years] = await Promise.all([
     inventoryStats(), repairsOpenCounts(), pin ? logProblems(7, true) : Promise.resolve({ error: 0, warning: 0 }), serverInfo(),
+    repairsOldest(REPAIR_ROWS), recentMovements(MOVEMENT_ROWS), itemYears('laptop'),
   ]);
   const down = server.services.filter((x) => x.state !== 'running' && x.state !== 'active' && !x.optional);
   return (
@@ -50,7 +51,7 @@ export default async function Dashboard() {
           </div>
         );
       })}
-      <ModernDashboard server={server} admin={pin} stats={s} repairs={repairCounts} fleet={ASSIGN_CATS} />
+      <ModernDashboard server={server} admin={pin} stats={s} repairCounts={repairCounts} repairs={repairs} movements={movements} years={years} />
     </AdminPage>
   );
 }

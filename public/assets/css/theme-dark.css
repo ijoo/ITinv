@@ -154,6 +154,7 @@ html[data-bs-theme="dark"][data-theme="modern"] .ip-toast-info .ip-toast-icon { 
 html[data-bs-theme="dark"][data-theme="modern"] .ip-toast-close:hover { background: var(--ipd-hover); }
 
 /* ------------------------------------------------------------------ dashboard modern */
+html[data-bs-theme="dark"] .ip-admin-main:has(.ip-dash) { background: var(--ipd-bg); }
 html[data-bs-theme="dark"] .ip-dash {
   --dash-line: var(--ipd-line);
   --dash-soft: var(--ipd-surface-2);
@@ -161,20 +162,14 @@ html[data-bs-theme="dark"] .ip-dash {
   --dash-warn: #F5A65B;
   --dash-danger: #F3978F;
   --dash-muted: var(--ipd-muted);
-  --seg-assigned: #3F86DB;
-  --seg-available: #22A55A;
-  --seg-other: #5D6B82;
+  --dash-bar: #3F86DB;
+  --dash-bar-off: #5D6B82;
 }
-html[data-bs-theme="dark"] .ip-dash-card { background: var(--ipd-surface); box-shadow: none; }
-html[data-bs-theme="dark"] .ip-dash-title i { background: #16305A; color: var(--ipd-accent); }
-html[data-bs-theme="dark"] .ip-dash-pill.is-ok { background: #10301F; }
-html[data-bs-theme="dark"] .ip-dash-pill.is-danger { background: #3A1512; }
-html[data-bs-theme="dark"] .ip-dash-track, html[data-bs-theme="dark"] .ip-dash-stack { background: #22304A; }
+html[data-bs-theme="dark"] .ip-dash-head { border-bottom-color: var(--ipd-line-strong); }
+html[data-bs-theme="dark"] .ip-dash-track { background: #22304A; }
 html[data-bs-theme="dark"] .ip-dash-track > span { background: #3F86DB; }
-html[data-bs-theme="dark"] .ip-dash-services .is-muted,
-html[data-bs-theme="dark"] .ip-dash-list .is-zero a > span:last-child { color: #6B7A91; }
-html[data-bs-theme="dark"] .ip-dash-people a:hover { background: var(--ipd-hover); }
-html[data-bs-theme="dark"] .ip-dash a:focus-visible { outline-color: var(--ipd-accent); }
+html[data-bs-theme="dark"] .ip-dash-services .is-muted { color: var(--ipd-muted); }
+html[data-bs-theme="dark"] .ip-dash a:focus-visible, html[data-bs-theme="dark"] .ip-dash summary:focus-visible { outline-color: var(--ipd-accent); }
 html[data-bs-theme="dark"][data-theme="modern"] .ip-content > .alert-danger { background: #2A1210; border-color: #6A2620; color: #F7B4AD; }
 html[data-bs-theme="dark"][data-theme="modern"] .ip-content > .alert-warning { background: #2A230C; border-color: #5E4C10; color: #F5D774; }
 html[data-bs-theme="dark"][data-theme="modern"] .ip-content > .alert .btn-light { background: var(--ipd-surface); border-color: var(--ipd-line-strong); color: var(--ipd-text); }
