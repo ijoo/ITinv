@@ -159,22 +159,25 @@ export async function clientIp(): Promise<string> {
   return remote;
 }
 
-/** Kembalikan null bila PIN benar, atau pesan kesalahan. Percobaan dicatat sebelum dicek. */
+/**
+ * Kembalikan null bila PIN benar, atau pesan kesalahan. Percobaan dicatat dan dihitung dalam satu perintah SQL sebelum
+ * PIN dicek, jadi permintaan yang datang bersamaan pun tidak bisa melewati PIN_MAX_FAILURES.
+ */
 export async function checkPinLogin(pin: string): Promise<string | null> {
   const ip = await clientIp();
   const t = Math.floor(Date.now() / 1000);
-  const row = await one<{ failures: number; window_start: number }>('SELECT failures, window_start FROM login_attempts WHERE ip = ?', [ip]);
-  if (row && row.failures >= PIN_MAX_FAILURES) {
-    const left = Number(row.window_start) + PIN_LOCK_SECONDS - t;
-    if (left > 0) return 'Terlalu banyak percobaan. Coba lagi dalam ' + Math.ceil(left / 60) + ' menit.';
-  }
-  await exec(
+  const row = (await one<{ failures: number; window_start: number }>(
     `INSERT INTO login_attempts (ip, failures, window_start) VALUES (?, 1, ?)
      ON CONFLICT (ip) DO UPDATE SET
        failures = CASE WHEN login_attempts.window_start + ? <= ? THEN 1 ELSE login_attempts.failures + 1 END,
-       window_start = CASE WHEN login_attempts.window_start + ? <= ? THEN ? ELSE login_attempts.window_start END`,
+       window_start = CASE WHEN login_attempts.window_start + ? <= ? THEN ? ELSE login_attempts.window_start END
+     RETURNING failures, window_start`,
     [ip, t, PIN_LOCK_SECONDS, t, PIN_LOCK_SECONDS, t, t],
-  );
+  ))!;
+  if (row.failures > PIN_MAX_FAILURES) {
+    const left = Number(row.window_start) + PIN_LOCK_SECONDS - t;
+    return 'Terlalu banyak percobaan. Coba lagi dalam ' + Math.max(1, Math.ceil(left / 60)) + ' menit.';
+  }
   if (!(await pinMatches(pin))) return 'PIN salah.';
   await exec('DELETE FROM login_attempts WHERE ip = ?', [ip]);
   return null;
